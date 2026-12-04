@@ -5,7 +5,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PagePreviewField } from '../../../src/builder/admin/page-preview-field.tsx';
 
-const configuration = { collection: 'pages', previewPath: '/preview', collections: [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document' }] };
+const configuration = { collection: 'pages', previewPath: '/preview', collections: [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document' }, { name: 'producers', field: 'body', documentPreviewPath: '/preview/producers/{id}' }] };
 const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 20)));
 
 /** The EmDash editor at one URL, with the plugin API answered as the real routes answer. */
@@ -70,4 +70,23 @@ test('new entries and collections without a document show the note and ask for n
       assert.deepEqual(page.requests, []);
     } finally { await page.close(); }
   }
+});
+
+test('a document-only collection frames its own route, and an entry without a document says so instead of framing a 404', async () => {
+  const page = await editor('/_emdash/admin/content/producers/entry-1', body => `/preview/producers/${body.id}?_preview=token`);
+  try {
+    await page.render(null);
+    assert.equal(page.container.querySelector('iframe'), null);
+    assert.match(page.container.textContent ?? '', /まだページがありません/);
+    assert.deepEqual(page.requests, []);
+    await page.render({ version: 1, spec: { root: 'a', elements: {} } });
+    assert.equal(page.container.querySelector('iframe')?.getAttribute('src'), '/preview/producers/entry-1?_preview=token');
+    assert.deepEqual(page.requests, [{ collection: 'producers', id: 'entry-1' }]);
+  } finally { await page.close(); }
+  // Another collection without a document still frames its site page, which draws the rest of the entry.
+  const shop = await editor('/_emdash/admin/content/shops/entry-2', () => '/shops/bare?_preview=token');
+  try {
+    await shop.render(null);
+    assert.equal(shop.container.querySelector('iframe')?.getAttribute('src'), '/shops/bare?_preview=token');
+  } finally { await shop.close(); }
 });

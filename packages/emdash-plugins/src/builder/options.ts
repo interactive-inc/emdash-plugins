@@ -6,14 +6,14 @@ const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(60);
 // A site path the host draws the document alone at; every {id} and {slug} is filled per entry.
 const entryPreviewPath = z.string().max(200).refine(
   value => /\{(?:id|slug)\}/.test(value) && isSitePath(value.replaceAll('{id}', 'id').replaceAll('{slug}', 'slug')),
-  'previewPath must be a site path outside /_emdash that contains {id} or {slug} and no other tokens, dot segments, backslashes, query or fragment',
+  'documentPreviewPath must be a site path outside /_emdash that contains {id} or {slug} and no other tokens, dot segments, backslashes, query or fragment',
 );
 const documentCollection = z.strictObject({
   name,
   // "data" is where EmDash keeps an entry's fields, so a field of that name could not be told apart from them.
   field: name.refine(value => value !== 'data', 'The document field cannot be named data').default('document'),
   // Omitted: the preview is the entry's site URL from its EmDash URL pattern.
-  previewPath: entryPreviewPath.optional(),
+  documentPreviewPath: entryPreviewPath.optional(),
 });
 type DocumentCollection = z.output<typeof documentCollection>;
 const optionsSchema = z.strictObject({
@@ -42,8 +42,8 @@ export function resolveOptions(options: BuilderOptions = {}): ResolvedOptions {
   const builderPreview = `${routed(result.previewPath)}/`;
   for (const item of result.collections) {
     // The builder's own preview route draws only the default collection, so it cannot serve another one.
-    const path = item.previewPath && routed(item.previewPath);
-    if (path?.startsWith(builderPreview) && !path.slice(builderPreview.length).includes('/')) throw new Error(`previewPath of collection ${item.name} overlaps the builder preview route ${result.previewPath}/{id}`);
+    const path = item.documentPreviewPath && routed(item.documentPreviewPath);
+    if (path?.startsWith(builderPreview) && !path.slice(builderPreview.length).includes('/')) throw new Error(`documentPreviewPath of collection ${item.name} overlaps the builder preview route ${result.previewPath}/{id}`);
   }
   const primary = result.collections.find(item => item.name === result.collection) ?? { name: result.collection, field: 'document' } satisfies DocumentCollection;
   return { ...result, collections: [primary, ...result.collections.filter(item => item !== primary)] };

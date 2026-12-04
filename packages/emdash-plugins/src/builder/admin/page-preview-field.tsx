@@ -26,6 +26,8 @@ export function PagePreviewField(props: Props) {
   const collection = entry && entry.collection !== settings?.collection ? entry.collection : undefined;
   const previewPath = settings?.previewPath;
   const valueKey = JSON.stringify(props.value ?? null);
+  // A document-only preview of an entry without a document would only be a 404 page.
+  const nothingToShow = props.value == null && settings?.collections?.some(item => item.name === collection && item.documentPreviewPath);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +39,7 @@ export function PagePreviewField(props: Props) {
   }, []);
 
   useEffect(() => {
-    if (pageId === null) return;
+    if (pageId === null || nothingToShow) return;
     const controller = new AbortController();
     setPreview({ status: 'pending' });
     getPagePreview({ id: pageId, collection, previewPath }, controller.signal).then(
@@ -45,11 +47,12 @@ export function PagePreviewField(props: Props) {
       error => { if (!controller.signal.aborted) setPreview({ status: 'error', message: errorMessage(error) }); },
     );
     return () => controller.abort();
-  }, [pageId, collection, previewPath, valueKey]);
+  }, [pageId, collection, previewPath, valueKey, nothingToShow]);
 
   if (configuration.status === 'error') return <p role="alert">{configuration.message}</p>;
   if (configuration.status === 'pending') return <p role="status">プレビューを読み込んでいます…</p>;
   if (pageId === null) return <p>ページの作成・変更はチャットで行ってください。保存したページを開くと、ここで確認して公開できます。</p>;
+  if (nothingToShow) return <p>このエントリにはまだページがありません。チャットで作成して保存すると、ここで確認できます。</p>;
 
   return <section aria-label="ページプレビュー">
     {preview.status === 'pending' && <p role="status">プレビューを読み込んでいます…</p>}

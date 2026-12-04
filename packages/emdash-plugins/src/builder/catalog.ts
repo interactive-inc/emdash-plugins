@@ -99,7 +99,7 @@ Never put motion on a Section, on an element that contains a Section, or inside 
 Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.`;
 
 const documentOnly = (options: ResolvedOptions) => {
-  const names = options.collections.filter(item => item.previewPath).map(item => item.name);
+  const names = options.collections.filter(item => item.documentPreviewPath).map(item => item.name);
   return names.length ? ` For ${names.join(', ')} the link shows the document alone, without the rest of the entry's page.` : '';
 };
 const others = (options: ResolvedOptions) => options.collections.length < 2 ? '' : `

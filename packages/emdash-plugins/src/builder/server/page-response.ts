@@ -15,3 +15,19 @@ export async function pageResponse(identifier: string, options: BuilderOptions =
     return { page: null, status: 503 };
   }
 }
+
+/** The response of the host route, as Astro.response gives it. */
+type RouteResponse = { status: number; headers: Headers };
+/**
+ * For the host route at a collection's documentPreviewPath: returns the document only when the
+ * request's signed URL authorizes this entry, and sets the route's status and its private, unindexed headers.
+ */
+export async function documentPreview(response: RouteResponse, identifier: string | undefined, options: BuilderOptions & { collection: string }, components: ComponentExtensions = {}): Promise<LoadedPage | null> {
+  const result = await pageResponse(identifier ?? '', options, components);
+  // A guessed ID, another entry's token or a published entry all read what is public, and none of that is a preview.
+  const page = result.page?.isPreview ? result.page : null;
+  response.status = page ? 200 : result.status === 503 ? 503 : 404;
+  response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return page;
+}

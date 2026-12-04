@@ -20,7 +20,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
   const guide = createPageGuide(options);
   const configured = new Map(options.collections.map(item => [item.name, item]));
   // The default collection is always previewed by the builder's own route.
-  if (options.collections[0]!.previewPath) throw new Error(`Collection ${options.collection} is previewed at ${options.previewPath}/{id}; previewPath applies only to added collections`);
+  if (options.collections[0]!.documentPreviewPath) throw new Error(`Collection ${options.collection} is previewed at ${options.previewPath}/{id}; documentPreviewPath applies only to added collections`);
   const schemas = Object.fromEntries(Object.entries(contract.props).map(([name, props]) => [name, { props: z.toJSONSchema(props), ...(components[name] ? { description: components[name].description, container: !!components[name].container, motion: !!components[name].motion } : {}) }]));
   const motion = {
     enabled: options.motion,
@@ -94,11 +94,11 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
           const previewSecret = process.env.EMDASH_PREVIEW_SECRET;
           if (!previewSecret) throw new Error('Configure EMDASH_PREVIEW_SECRET before creating preview links');
           let pathPattern = `${options.previewPath}/{id}`;
-          // Other collections are drawn by the host's own route: its previewPath, else the entry's site URL.
-          const source = item.previewPath ? 'previewPath' : 'URL pattern';
+          // Other collections are drawn by the host's own route: its documentPreviewPath, else the entry's site URL.
+          const source = item.documentPreviewPath ? 'documentPreviewPath' : 'URL pattern';
           const invalid = `The ${source} of collection ${collection} must be a site path made of {slug} or {id}`;
           if (collection !== options.collection) {
-            const pattern = item.previewPath ?? (await ctx.schema?.getCollection(collection))?.urlPattern;
+            const pattern = item.documentPreviewPath ?? (await ctx.schema?.getCollection(collection))?.urlPattern;
             if (!pattern) throw new Error(`Set a URL pattern on collection ${collection} before creating preview links`);
             const path = fillSitePath(pattern, page);
             if (!path) throw new Error(invalid);

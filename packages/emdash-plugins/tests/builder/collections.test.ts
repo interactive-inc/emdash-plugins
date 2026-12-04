@@ -213,9 +213,9 @@ test('an added collection may leave its document empty, while the default collec
   assert.equal((await publish({ collection: 'pages', content: { ...stored, type: 'pages', data: { title: 'Page' } } } as never, {} as never))?.cancel, true);
 });
 
-test('a collection with previewPath is signed at that path, without reading its URL pattern', async test => {
+test('a collection with documentPreviewPath is signed at that path, without reading its URL pattern', async test => {
   useSecret(test);
-  const documentOnly = createPlugin({ collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }, { name: 'producers', previewPath: '/drafts/{slug}/body' }, 'recipe'] }).routes!.preview.handler;
+  const documentOnly = createPlugin({ collections: [{ name: 'shops', documentPreviewPath: '/preview/shops/{id}' }, { name: 'producers', documentPreviewPath: '/drafts/{slug}/body' }, 'recipe'] }).routes!.preview.handler;
   const reads: string[][] = [];
   const read = async (collection: string, id: string) => { reads.push([collection, id]); return entry; };
   assert.deepEqual(await documentOnly(context({ collection: 'shops', id: 'requested' }, 20, read)), { url: '/preview/shops/entry-id?_preview=signed', expiresIn: 900 });
@@ -223,36 +223,38 @@ test('a collection with previewPath is signed at that path, without reading its 
   assert.deepEqual(await documentOnly(context({ collection: 'producers', id: 'requested' }, 50, read)), { url: '/drafts/corner%20shop/body?_preview=signed', expiresIn: 900 });
   assert.deepEqual(reads, [['shops', 'requested'], ['producers', 'requested']]);
   assert.equal(schema.getCollection.mock.callCount(), 0);
-  // A collection without previewPath keeps its site URL.
+  // A collection without documentPreviewPath keeps its site URL.
   assert.deepEqual(await documentOnly(context({ collection: 'recipe', id: 'requested' })), { url: '/recipes/entry-id?_preview=signed', expiresIn: 900 });
   // The same checks as before: roles, entries, slugs that leave the path, and a signer that changes it.
   sign.mock.resetCalls();
   for (const role of [null, 0, 10]) await assert.rejects(() => documentOnly(context({ collection: 'shops', id: 'entry-id' }, role)), /Draft access/);
   await assert.rejects(() => documentOnly(context({ collection: 'shops', id: 'missing' }, 50, async () => null)), /not found/);
-  for (const slug of ['..', '_emdash', 'a/b', '%2e%2e']) await assert.rejects(() => documentOnly(context({ collection: 'producers', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /previewPath of collection producers/);
+  for (const slug of ['..', '_emdash', 'a/b', '%2e%2e']) await assert.rejects(() => documentOnly(context({ collection: 'producers', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /documentPreviewPath of collection producers/);
   assert.equal(sign.mock.callCount(), 0);
   sign.mock.mockImplementationOnce(async () => '//evil.test/?_preview=signed');
-  await assert.rejects(() => documentOnly(context({ collection: 'shops', id: 'entry-id' })), /previewPath of collection shops/);
+  await assert.rejects(() => documentOnly(context({ collection: 'shops', id: 'entry-id' })), /documentPreviewPath of collection shops/);
 });
 
-test('previewPath is refused at startup, with its reason, unless it is a site path of {id} or {slug}', () => {
-  const resolved = resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }, 'recipe'] });
-  assert.deepEqual(resolved.collections, [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document', previewPath: '/preview/shops/{id}' }, { name: 'recipe', field: 'document' }]);
+test('documentPreviewPath is refused at startup, with its reason, unless it is a site path of {id} or {slug}', () => {
+  const resolved = resolveOptions({ collections: [{ name: 'shops', documentPreviewPath: '/preview/shops/{id}' }, 'recipe'] });
+  assert.deepEqual(resolved.collections, [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document', documentPreviewPath: '/preview/shops/{id}' }, { name: 'recipe', field: 'document' }]);
   assert.equal(JSON.stringify(resolveOptions(resolved)), JSON.stringify(resolved));
-  for (const previewPath of ['/_emdash/{id}', '/_emdash-preview/{id}', '/_EmDash/shops/{id}', '/%5Femdash/{id}', '/shops/../{id}', '/shops/./{id}', '/shops/{id}?draft=1', '/shops/{id}#top', '/shops\\{id}', 'shops/{id}', '//evil.test/{id}', '/shops/{id}/', '/{year}/{id}', '/shops/preview', '', '/shops/{ID}']) {
-    assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath }] }), /previewPath must be a site path outside \/_emdash/, previewPath);
+  for (const documentPreviewPath of ['/_emdash/{id}', '/_emdash-preview/{id}', '/_EmDash/shops/{id}', '/%5Femdash/{id}', '/shops/../{id}', '/shops/./{id}', '/shops/{id}?draft=1', '/shops/{id}#top', '/shops\\{id}', 'shops/{id}', '//evil.test/{id}', '/shops/{id}/', '/{year}/{id}', '/shops/preview', '', '/shops/{ID}']) {
+    assert.throws(() => resolveOptions({ collections: [{ name: 'shops', documentPreviewPath }] }), /documentPreviewPath must be a site path outside \/_emdash/, documentPreviewPath);
   }
+  // An item takes no previewPath: that name is the builder route's prefix, not a pattern.
+  assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' } as never] }), /previewPath/);
   // The builder's own preview route reads only the default collection.
-  assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/{id}' }] }), /previewPath of collection shops overlaps the builder preview route \/preview\/\{id\}/);
-  for (const previewPath of ['/draft/shop-{slug}', '/dr%61ft/{id}']) assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), /overlaps/, previewPath);
+  assert.throws(() => resolveOptions({ collections: [{ name: 'shops', documentPreviewPath: '/preview/{id}' }] }), /documentPreviewPath of collection shops overlaps the builder preview route \/preview\/\{id\}/);
+  for (const documentPreviewPath of ['/draft/shop-{slug}', '/dr%61ft/{id}']) assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', documentPreviewPath }] }), /overlaps/, documentPreviewPath);
   // Routes are case-sensitive, so another case is another route.
-  for (const previewPath of ['/draft/shops/{slug}', '/Draft/{id}']) assert.doesNotThrow(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), previewPath);
+  for (const documentPreviewPath of ['/draft/shops/{slug}', '/Draft/{id}']) assert.doesNotThrow(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', documentPreviewPath }] }), documentPreviewPath);
   // The default collection is previewed by the builder's route; a host route may still read it as its own default.
-  assert.throws(() => createPlugin({ collections: [{ name: 'pages', previewPath: '/pages-preview/{id}' }] }), /previewPath applies only to added collections/);
-  assert.doesNotThrow(() => resolveOptions({ collection: 'shops', collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }] }));
+  assert.throws(() => createPlugin({ collections: [{ name: 'pages', documentPreviewPath: '/pages-preview/{id}' }] }), /documentPreviewPath applies only to added collections/);
+  assert.doesNotThrow(() => resolveOptions({ collection: 'shops', collections: [{ name: 'shops', documentPreviewPath: '/preview/shops/{id}' }] }));
 });
 
 test('the guide names the collections whose preview shows the document alone', () => {
   assert.doesNotMatch(createPageGuide(resolveOptions(options)), /document alone/);
-  assert.match(createPageGuide({ collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }, 'recipe'] }), /For shops the link shows the document alone/);
+  assert.match(createPageGuide({ collections: [{ name: 'shops', documentPreviewPath: '/preview/shops/{id}' }, 'recipe'] }), /For shops the link shows the document alone/);
 });

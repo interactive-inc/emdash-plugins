@@ -280,7 +280,7 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   productionServer = undefined;
   // Reconfigure the same isolated consumer to exercise all supported extension
   // points through a packaged install, including production bundling.
-  const configured = { collection: 'landing', collections: [{ name: 'shops', field: 'body' }, { name: 'producers', field: 'body', previewPath: '/drafts/producers/{id}' }], basePath: '/site', previewPath: '/draft/view', homeSlug: 'index', componentsModule: './src/components.tsx' };
+  const configured = { collection: 'landing', collections: [{ name: 'shops', field: 'body' }, { name: 'producers', field: 'body', documentPreviewPath: '/drafts/producers/{id}' }], basePath: '/site', previewPath: '/draft/view', homeSlug: 'index', componentsModule: './src/components.tsx' };
   const configSource = await readFile(join(fixture, 'astro.config.mjs'), 'utf8');
   await writeFile(join(fixture, 'astro.config.mjs'), configSource.replace('builderIntegration()', `builderIntegration(${JSON.stringify(configured)})`).replace('builderPlugin()', `builderPlugin(${JSON.stringify(configured)})`));
   await writeFile(join(fixture, 'src/components.tsx'), `
@@ -315,23 +315,19 @@ const { page, status } = await pageResponse(Astro.params.slug ?? '', ${JSON.stri
 Astro.response.status = status;
 ---
 <html><body><header>SHOP HEADER {page?.title}</header>{page && <SiteRenderer view={page.view} components={components} />}</body></html>`);
-  // A collection with previewPath: the host draws the document alone, at its own route, and needs no URL pattern.
+  // A collection with documentPreviewPath: the host draws the document alone, at its own route, and needs no URL pattern.
   seed.collections.push({ slug: 'producers', label: 'Producers', labelSingular: 'Producer', supports: ['drafts', 'revisions', 'preview'], fields: [
     { slug: 'title', label: 'Name', type: 'string', required: true },
     { slug: 'body', label: 'ページプレビュー', type: 'json', widget: 'builder:page-preview' },
   ] });
   await mkdir(join(fixture, 'src/pages/drafts/producers'), { recursive: true });
   await writeFile(join(fixture, 'src/pages/drafts/producers/[id].astro'), `---
-import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
+import { documentPreview } from '@interactive-inc/emdash-plugins/builder/server';
 import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
 import '@interactive-inc/emdash-plugins/builder/styles.css';
 import components from '../../../components.tsx';
-const result = await pageResponse(Astro.params.id ?? '', ${JSON.stringify({ ...configured, collection: 'producers' })}, components);
-const page = result.page?.isPreview ? result.page : null;
-const empty = result.status === 200 && !result.page;
-Astro.response.status = page || empty ? 200 : result.status === 503 ? 503 : 404;
-Astro.response.headers.set('Cache-Control', 'private, no-store');
-Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+export const prerender = false;
+const page = await documentPreview(Astro.response, Astro.params.id, ${JSON.stringify({ ...configured, collection: 'producers' })}, components);
 ---
 <html><body data-preview="producers">{page && <SiteRenderer view={page.view} components={components} />}</body></html>`);
   seed.content.landing = [{ id: 'landing-home', slug: 'index', status: 'published', data: { title: 'Custom home', document: customDocument } }];
@@ -343,7 +339,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   assert.equal(customCatalog.descriptions.Callout.motion, true);
   assert.ok(customCatalog.motion.components.includes('Callout') && !customCatalog.motion.components.includes('Notice'), 'Only opted-in host components accept motion');
   assert.equal(customCatalog.configuration.collection, 'landing');
-  assert.deepEqual(customCatalog.configuration.collections, [{ name: 'landing', field: 'document' }, { name: 'shops', field: 'body' }, { name: 'producers', field: 'body', previewPath: '/drafts/producers/{id}' }]);
+  assert.deepEqual(customCatalog.configuration.collections, [{ name: 'landing', field: 'document' }, { name: 'shops', field: 'body' }, { name: 'producers', field: 'body', documentPreviewPath: '/drafts/producers/{id}' }]);
   assert.match(customCatalog.guide, /shops \(data\.body\)/);
   assert.match(customCatalog.guide, /For producers the link shows the document alone/);
   const customValidation = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/validate', customSetup.token, { document: customDocument });
@@ -397,10 +393,10 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ collection: 'posts', id: 'bound-motion' }),
   });
   assert.ok(unconfigured.status >= 400 && !(await unconfigured.text()).includes('_preview='), 'An unconfigured collection must not receive a signed URL');
-  // previewPath: the signed link opens the host's document-only route, by entry ID, and only for that entry.
-  const saveProducer = slug => fetch(new URL('/_emdash/api/content/producers', developmentOrigin), {
-    method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, data: { title: 'Green Farm', body: customDocument } }),
-  }).then(async response => { assert.ok(response.ok, 'A valid document in a collection with previewPath must be saved'); return (await response.json()).data.item; });
+  // documentPreviewPath: the signed link opens the host's document-only route, by entry ID, and only for that entry.
+  const saveProducer = (slug, body = customDocument) => fetch(new URL('/_emdash/api/content/producers', developmentOrigin), {
+    method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, data: { title: 'Green Farm', ...(body ? { body } : {}) } }),
+  }).then(async response => { assert.ok(response.ok, 'An entry of a collection with documentPreviewPath must be saved'); return (await response.json()).data.item; });
   const producer = await saveProducer('green-farm');
   const producerPreview = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/preview', customSetup.token, { collection: 'producers', id: producer.id });
   assert.ok(producerPreview.url.startsWith(`/drafts/producers/${producer.id}?_preview=`), `Unexpected producer preview URL ${producerPreview.url}`);
@@ -417,6 +413,10 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   // Once published, the other entry is public, but this route still draws only an authorized draft.
   await checkPage(developmentOrigin, borrowed, 404);
   await checkPage(developmentOrigin, `/drafts/producers/${otherProducer.id}`, 404);
+  // An entry without a document has nothing to draw, even with its own signed link.
+  const emptyProducer = await saveProducer('empty-farm', null);
+  const emptyPreview = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/preview', customSetup.token, { collection: 'producers', id: emptyProducer.id });
+  await checkPage(developmentOrigin, emptyPreview.url, 404);
   // An entry of the second collection may exist without a document; its page shows the rest.
   const bare = await fetch(new URL('/_emdash/api/content/shops', developmentOrigin), {
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: 'bare-shop', data: { title: 'Bare Shop' } }),
@@ -448,12 +448,12 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   assert.ok(toolUrl.startsWith('/shops/corner-shop?_preview='));
   await checkPage(developmentOrigin, toolUrl, 200, 'SHOP HEADER Corner Shop');
   const producerTool = await callPreviewTool(tokenFor(20), { collection: 'producers', id: producer.id });
-  assert.notEqual(producerTool.result?.isError, true, `builder__preview must sign a collection with previewPath: ${producerTool.text.slice(0, 300)}`);
+  assert.notEqual(producerTool.result?.isError, true, `builder__preview must sign a collection with documentPreviewPath: ${producerTool.text.slice(0, 300)}`);
   const producerToolUrl = JSON.parse(producerTool.result.content.find(block => block.type === 'text').text).url;
   assert.ok(producerToolUrl.startsWith(`/drafts/producers/${producer.id}?_preview=`));
   await checkPage(developmentOrigin, producerToolUrl, 200, 'CUSTOM REGISTERED COMPONENT');
   const producerSubscriber = await callPreviewTool(tokenFor(10), { collection: 'producers', id: producer.id });
-  assert.ok((producerSubscriber.result?.isError === true || producerSubscriber.error) && !producerSubscriber.text.includes('_preview='), 'builder__preview must refuse a role below Contributor for a collection with previewPath');
+  assert.ok((producerSubscriber.result?.isError === true || producerSubscriber.error) && !producerSubscriber.text.includes('_preview='), 'builder__preview must refuse a role below Contributor for a collection with documentPreviewPath');
   // A refusal must be the tool's own answer for that reason, not some other failure.
   const subscriber = await callPreviewTool(tokenFor(10), { collection: 'shops', id: shop.item.id });
   assert.ok(subscriber.result?.isError === true || subscriber.error, 'builder__preview must refuse a role below Contributor');
@@ -482,7 +482,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   await checkPage(productionOrigin, '/existing', 200, 'Existing host route');
   console.log('PASS: custom component, collection, home slug, public and preview paths work in an independently installed dev and production host');
   console.log('PASS: a second collection validates its document field and previews drafts on its own host route');
-  console.log('PASS: a collection with previewPath previews only its document on the host route it names');
+  console.log('PASS: a collection with documentPreviewPath previews only its document on the host route it names, through documentPreview()');
 
   productionServer.kill('SIGTERM');
   await once(productionServer, 'exit');

@@ -7,7 +7,7 @@ const collectionName = z.string().regex(/^[a-z][a-z0-9_]*$/);
 const configurationResponse = z.object({ success: z.literal(true), data: z.object({
   collection: collectionName,
   previewPath: z.string().regex(/^(?:\/[a-zA-Z0-9_-]+)+$/),
-  collections: z.array(z.object({ name: collectionName, field: z.string() })).optional(),
+  collections: z.array(z.object({ name: collectionName, field: z.string(), documentPreviewPath: z.string().optional() })).optional(),
 }) });
 export type PreviewConfiguration = z.infer<typeof configurationResponse>['data'];
 export type PreviewTarget = { id: string; collection?: string; previewPath?: string };

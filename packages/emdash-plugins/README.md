@@ -75,7 +75,7 @@ import { builderIntegration } from '@interactive-inc/emdash-plugins/builder/astr
 | `@interactive-inc/emdash-plugins/builder/extensions` | `defineComponent()`と独自部品向けの`safeUrl()` |
 | `@interactive-inc/emdash-plugins/builder/document` | ページJSONの型・検証 |
 | `@interactive-inc/emdash-plugins/builder/renderer` | `SiteRenderer`を独自ページから使用（`page.view`またはdocument/stateを、モーションなしで静的に表示） |
-| `@interactive-inc/emdash-plugins/builder/server` | `pageResponse()`で公開/下書きルールに従ってページを解決 |
+| `@interactive-inc/emdash-plugins/builder/server` | `pageResponse()`で公開/下書きルールに従ってページを解決。`documentPreview()`でdocumentだけのプレビューのルートを応答 |
 | `@interactive-inc/emdash-plugins/builder/PageShell.astro` | 完全なHTMLページの標準表示（モーションを含む。部品は`componentsModule`から読み込む） |
 | `@interactive-inc/emdash-plugins/builder/styles.css` | 独自の表示で標準CSSだけを利用 |
 
@@ -155,7 +155,7 @@ Astro.response.status = status;
 | --- | --- |
 | `collection`のコレクション | `{previewPath}/{エントリのID}?_preview=…`（今までどおり。Builderのプレビュールートが描く） |
 | `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
-| `collections`で足し、`previewPath`を書いたコレクション | `previewPath`に`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートがdocumentだけを描く。後述） |
+| `collections`で足し、`documentPreviewPath`を書いたコレクション | `documentPreviewPath`に`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートがdocumentだけを描く。後述） |
 
 - 例: URL patternが`/shops/{slug}`で、slugが`corner-shop`なら`/shops/corner-shop?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
 - 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`で始まるとき、`..`・`\`・クエリーなど通常のパス以外の書き方を含むときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
@@ -165,52 +165,54 @@ Astro.response.status = status;
 - `builderIntegration()`のmiddlewareは、`_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます（応答が自分で設定している値は、その後ろに残します）。キャッシュの禁止（`Cache-Control: private, no-store`）は、EmDashが有効な署名の応答に付けます。
 - MCPの`builder__preview`は`{ collection?, id }`を受け取ります。`collection`を省くと`collection`のコレクションです。
 
-#### documentだけのプレビュー（`previewPath`）
+#### documentだけのプレビュー（`documentPreviewPath`）
 
-URL patternのページには、ヘッダー・フッターや、題・アイキャッチ・概要などほかの欄から描く部分も出ます。編集画面ではそれらを上の入力欄で直すので、プレビューと重なり、どこがdocumentかも分かりにくくなります。`collections`の項目に`previewPath`を書くと、そのコレクションのプレビューのURLを、documentだけを描くホストのルートにできます。
+URL patternのページには、ヘッダー・フッターや、題・アイキャッチ・概要などほかの欄から描く部分も出ます。編集画面ではそれらを上の入力欄で直すので、プレビューと重なり、どこがdocumentかも分かりにくくなります。`collections`の項目に`documentPreviewPath`を書くと、そのコレクションのプレビューのURLを、documentだけを描くホストのルートにできます。
 
 ```js
 // astro.config.mjs
 const builder = {
   collections: [
-    { name: 'shops', field: 'document', previewPath: '/preview/shops/{id}' },
+    { name: 'shops', field: 'document', documentPreviewPath: '/preview/shops/{id}' },
   ],
 };
 ```
 
 - 管理画面のプレビュー枠とMCPの`builder__preview`は、どちらもこのURLを使います。ページ全体は、EmDash標準の「Preview」ボタン（URL pattern）で開けます。
-- `previewPath`は`{id}`か`{slug}`を1つ以上含むサイトのパスです。URL patternと同じく、`/_emdash`で始まるパス（EmDashはそこでプレビューを有効にしません）、`..`・`.`、`\`、クエリー・`#`、ほかのトークン（`{year}`など）は使えません。末尾に`/`も付けません。Builderのプレビュールート（`{previewPath}/{id}`、既定`/preview/{id}`）と同じ形も、そのルートが`collection`のコレクションしか描かないため使えません（`/preview/shops/{id}`のように1段深くします）。どれも起動時に理由つきで止まります。
+- トップレベルの`previewPath`（既定`/preview`）とは別の設定です。`previewPath`はBuilderのプレビュールートの接頭辞で、`documentPreviewPath`はそのコレクションのエントリ1件のパスです。
+- `documentPreviewPath`は`{id}`か`{slug}`を1つ以上含むサイトのパスです。URL patternと同じく、`/_emdash`で始まるパス（EmDashはそこでプレビューを有効にしません）、`..`・`.`、`\`、クエリー・`#`、ほかのトークン（`{year}`など）は使えません。末尾に`/`も付けません。Builderのプレビュールート（`{previewPath}/{id}`、既定`/preview/{id}`）と同じ形も、そのルートが`collection`のコレクションしか描かないため使えません（`/preview/shops/{id}`のように1段深くします）。どれも起動時に理由つきで止まります。
 - `collection`のコレクションには書けません（Builderのプレビュールートで描くため）。書くと起動時に止まります。
-- 書かないコレクションは、今までどおりURL patternを使います。`previewPath`を書いたコレクションには、URL patternがなくても構いません。
+- 書かないコレクションは、今までどおりURL patternを使います。`documentPreviewPath`を書いたコレクションには、URL patternがなくても構いません。
 - 署名・15分・1エントリだけの許可・下書きを読む権限の検査は、URL patternのときと同じです。
 
-ルートはホストが用意します。BuilderのページはサイトのCSSを読まないので、部品の見た目をサイトのCSSに頼るサイトでも崩れないよう、サイトのCSSだけを読む小さなレイアウトで描きます。
+ルートはホストが用意します。BuilderのページはサイトのCSSを読まないので、部品の見た目をサイトのCSSに頼るサイトでも崩れないよう、サイトのCSSだけを読む小さなレイアウトで描きます。何を描いてよいかの判断と応答のヘッダーは、`documentPreview()`が受け持ちます。
 
 ```astro
 ---
-// src/pages/preview/shops/[id].astro — previewPath: '/preview/shops/{id}'
+// src/pages/preview/shops/[id].astro — documentPreviewPath: '/preview/shops/{id}'
 export const prerender = false; // 要求ごとに描く（output: 'static' のホストでも）
-import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
+import { documentPreview } from '@interactive-inc/emdash-plugins/builder/server';
 import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
 import '@interactive-inc/emdash-plugins/builder/styles.css';
 import PreviewLayout from '../../../layouts/PreviewLayout.astro'; // サイトのCSSだけを読むレイアウト
 import components from '../../../site-components.tsx';
 import builder from '../../../builder.config.mjs'; // astro.config.mjsと同じ設定
 
-const result = await pageResponse(Astro.params.id ?? '', { ...builder, collection: 'shops' }, components);
-// 署名付きのURLで開かれたときだけ描く。推測したIDでは、下書きも公開済みのページも出さない。
-const page = result.page?.isPreview ? result.page : null;
-// 欄が空のエントリは、何も描かずに200で返す。
-const empty = result.status === 200 && !result.page;
-Astro.response.status = page || empty ? 200 : result.status === 503 ? 503 : 404;
-Astro.response.headers.set('Cache-Control', 'private, no-store');
-Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+const page = await documentPreview(Astro.response, Astro.params.id, { ...builder, collection: 'shops' }, components);
 ---
 <PreviewLayout>{page && <SiteRenderer view={page.view} components={components} />}</PreviewLayout>
 ```
 
-- `pageResponse()`の1つ目の引数は、slugでもエントリのIDでも構いません（EmDashの`getEmDashEntry()`がどちらでも読みます）。`{id}`のパスならIDが、`{slug}`のパスならslug（slugのない下書きはID）が届きます。
-- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。EmDashの編集モード（Editor以上が自分のセッションで下書きを見る機能）では、EmDashの規則どおり署名なしでも下書きが出ます。Builderのプレビュールートも同じです。また、公開済みで欄が空のエントリは、署名がなくても何も描かずに200を返します（`pageResponse()`は空の欄を`{ page: null, status: 200 }`で返し、署名の有無を区別しないため）。下書きの中身は出ません。
+`documentPreview(response, identifier, options, components)`は次のことをします。
+
+- 署名付きのURLで開かれた、そのエントリの下書きのときだけページを返し、`response.status`を200にします。署名のないURL、ほかのエントリの署名を付けたURL、推測したIDでは、公開済みのエントリでも`null`を返し、404にします。欄が空のエントリも、描くものがないので404です。読み込みに失敗したときは503です。
+- どの場合も`Cache-Control: private, no-store`と`X-Robots-Tag: noindex, nofollow`を付けます。
+- `identifier`は、slugでもエントリのIDでも構いません（EmDashの`getEmDashEntry()`がどちらでも読みます）。`{id}`のパスならIDが、`{slug}`のパスならslug（slugのない下書きはID）が届きます。`options`には`collection`が必須です。
+
+あわせて、次の点に気をつけてください。
+
+- EmDashの編集モード（Editor以上が自分のセッションで下書きを見る機能）では、EmDashの規則どおり署名なしでも下書きが出ます。Builderのプレビュールートも同じです。
+- 管理画面は、documentがまだないエントリにはプレビュー枠を出さず、「まだページがありません」と表示します。
 - 管理画面の枠はスクリプトを実行しません。サイトのレイアウトもJavaScriptなしで読める表示にしてください。
 - サイトのmiddlewareが`/preview/…`を別のURLへ転送している場合は、このパスを転送しないようにしてください。
 
@@ -305,17 +307,18 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 - `vp run test:integration`: 実EmDashの署名対象と15分の有効期間（足したコレクションを含む）、integrationとpluginの設定一致、模擬ブラウザーでのハイドレーションと管理画面のプレビュー欄を確認します。ルートから実行するとサンプルの配布パッケージ利用も検査します。
 - `vp run release`（ルート）: 全型検査・普段のテスト・結合テスト・Node/Cloudflareビルド・配布物の導入検査を実行します。PRの軽いCIとは別に、手動または`v*`タグのCIで実行します。[検査の分担と限界](../../.docs/testing.md)を参照してください。
 - `vp run smoke`: ローカルAPI/MCPで署名改ざん・期限切れ・別コレクション/ページへの流用・スコープ不足を確認します。`.env`または環境変数に、起動中のサーバーと同じ`EMDASH_PREVIEW_SECRET`が必要です。
-- `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。2つ目のコレクションの検証と、ホストのルートでの下書きプレビュー（REST・MCP）、`previewPath`を書いたコレクションのdocumentだけのプレビュー（IDで読むこと、ほかのエントリの署名では描かないこと）も確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
+- `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。2つ目のコレクションの検証と、ホストのルートでの下書きプレビュー（REST・MCP）、`documentPreviewPath`を書いたコレクションの`documentPreview()`によるdocumentだけのプレビュー（IDで読むこと、ほかのエントリの署名や空の欄では描かないこと）も確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
 
 ### 変更履歴
 
 #### 0.3.0
 
-互換のある追加です。`previewPath`を書かない設定は、そのまま同じ動きをします。
+互換のある追加です。`documentPreviewPath`を書かない設定は、そのまま同じ動きをします。
 
-- `collections`の項目に`previewPath`を書けるようにしました。そのコレクションの管理画面のプレビューとMCPの`builder__preview`は、URL patternの代わりにこのパスで署名付きのURLを出します。ホストのルートでdocumentだけを描くために使います（「documentだけのプレビュー」）。
+- `collections`の項目に`documentPreviewPath`を書けるようにしました。そのコレクションの管理画面のプレビューとMCPの`builder__preview`は、URL patternの代わりにこのパスで署名付きのURLを出します。ホストのルートでdocumentだけを描くために使います（「documentだけのプレビュー」）。
+- `builder/server`に`documentPreview()`を足しました。そのホストのルートで、署名されたエントリだけを描く判断と、状態コード・`Cache-Control`・`X-Robots-Tag`の設定をまとめて行います。
 - `/_emdash`で始まるパス（`/_emdash-preview/…`など）には、URL patternでもプレビューURLを発行しません。EmDashがそこではプレビューを有効にしないため、今までも下書きは描けませんでした。
-- `builder__catalog`の`guide`に、documentだけのプレビューになるコレクションを載せます。`configuration.collections`の項目にも`previewPath`が出ます。
+- `builder__catalog`の`guide`に、documentだけのプレビューになるコレクションを載せます。`configuration.collections`の項目にも`documentPreviewPath`が出ます。管理画面は、そのコレクションでdocumentがまだないエントリにはプレビュー枠を出しません。
 
 #### 0.2.0
 

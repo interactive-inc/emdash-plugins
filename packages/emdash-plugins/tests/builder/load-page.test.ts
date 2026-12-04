@@ -17,7 +17,7 @@ const getCollection = mock.fn(async (_collection: string, _options: { limit: num
 mock.module('emdash', { exports: { getEmDashEntry: getEntry, getEmDashCollection: getCollection } });
 // The mock must be in place before load-page imports emdash.
 const { loadPage } = await import('../../src/builder/server/load-page.ts');
-const { pageResponse } = await import('../../src/builder/server/page-response.ts');
+const { documentPreview, pageResponse } = await import('../../src/builder/server/page-response.ts');
 
 beforeEach(() => {
   getEntry.mock.resetCalls();
@@ -152,4 +152,30 @@ test('a visible entry without a document is a 200 with no page, and still an err
     await assert.rejects(() => loadPage('corner-shop', { collection: 'shops' }), /invalid/);
   }
   assert.equal(getCollection.mock.callCount(), 0);
+});
+
+test('documentPreview draws only a signed entry of its collection, and always answers privately', async context => {
+  context.mock.method(console, 'error', () => {});
+  const options = { collection: 'shops', collections: [{ name: 'shops', field: 'body' }] };
+  const shop = { id: 's1', data: { title: 'Shop', body: document } };
+  const answer = async (result: EntryResult, ...identifier: [string | undefined] | []) => {
+    getEntry.mock.mockImplementation(async () => result);
+    const response = { status: 0, headers: new Headers({ 'Cache-Control': 'public, max-age=600' }) };
+    const page = await documentPreview(response, identifier.length ? identifier[0] : 's1', options);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+    return { page, status: response.status };
+  };
+  const signed = await answer({ entry: shop, error: null, isPreview: true });
+  assert.equal(signed.status, 200);
+  assert.equal(signed.page?.id, 's1');
+  assert.deepEqual(getEntry.mock.calls.at(-1)!.arguments, ['shops', 's1']);
+  // Published without a token for it (a guessed ID, or another entry's token): nothing to preview.
+  assert.deepEqual(await answer({ entry: shop, error: null, isPreview: false }), { page: null, status: 404 });
+  assert.deepEqual(await answer({ entry: null, error: null, isPreview: false }), { page: null, status: 404 });
+  // Even a signed entry without a document has nothing to draw.
+  assert.deepEqual(await answer({ entry: { id: 's1', data: { title: 'Shop' } }, error: null, isPreview: true }), { page: null, status: 404 });
+  assert.deepEqual(await answer({ entry: null, error: new Error('down'), isPreview: false }), { page: null, status: 503 });
+  assert.deepEqual(await answer({ entry: null, error: null, isPreview: false }, undefined), { page: null, status: 404 });
+  assert.deepEqual(getEntry.mock.calls.at(-1)!.arguments, ['shops', '']);
 });

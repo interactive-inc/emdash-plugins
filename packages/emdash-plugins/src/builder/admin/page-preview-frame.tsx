@@ -34,8 +34,8 @@ export function PagePreviewFrame({ url, widths = defaultWidths }: Props) {
   const [measured, setMeasured] = useState<{ key: string; height: number } | null>(null);
 
   const layout = previewLayout(mode, column ?? widths[mode], widths[mode], measured?.height ?? 0);
-  // The document is measured again after each load and at each new width, from the fallback height:
-  // its scrollHeight never drops below the frame's own height, so a measurement at a taller frame cannot shrink.
+  // The document is measured afresh after each load and at each new width: its scrollHeight never drops
+  // below the frame's own height, so a reading taken at the previous, taller frame could not shrink.
   const key = `${loads} ${layout.width}`;
   const documentHeight = measured?.key === key ? measured.height : null;
 
@@ -62,10 +62,19 @@ export function PagePreviewFrame({ url, widths = defaultWidths }: Props) {
     let lastGrowth = 0;
     let repeatedGrowth = 0;
     try {
-      const document = frame.current?.contentDocument;
+      const element = frame.current!;
+      const document = element.contentDocument;
       if (document?.readyState !== 'complete' || !document.body) return;
-      const measure = () => {
-        const next = Math.min(maxHeight, Math.ceil(document.documentElement.scrollHeight));
+      const read = () => Math.ceil(document.documentElement.scrollHeight);
+      // The first reading is taken with the frame collapsed and put back at once, so a page shorter than
+      // the fallback height is not padded to it. React still owns the style it rendered.
+      const collapsed = () => {
+        const rendered = element.style.height;
+        element.style.height = '0';
+        try { return read(); } finally { element.style.height = rendered; }
+      };
+      const measure = (height = read()) => {
+        const next = Math.min(maxHeight, height);
         // Nothing laid out yet; keep the fallback height.
         if (next === 0) return;
         const growth = next - current;
@@ -77,8 +86,8 @@ export function PagePreviewFrame({ url, widths = defaultWidths }: Props) {
         current = next;
         setMeasured({ key, height: next });
       };
-      measure();
-      observer = new ResizeObserver(measure);
+      measure(collapsed());
+      observer = new ResizeObserver(() => measure());
       observer.observe(document.body);
     } catch {
       // A cross-origin preview cannot be measured; keep the fixed fallback height.

@@ -52,6 +52,7 @@ import { builderIntegration } from '@interactive-inc/emdash-plugins/builder/astr
 これらのフィールドはEmDashの管理画面または標準MCPのスキーマ操作で用意できます。既存DBへサンプルコンテンツを一括投入する必要はありません。
 
 `document.widget`に`builder:page-preview`を指定すると、EmDash標準のフィールド拡張でJSON入力欄を大きなプレビューに置き換えます。`title`と`description`には`builder:managed`を指定し、チャットで管理する値を通常画面の入力欄から隠せます。保存データ・検証・APIからの更新は維持されます。既存サイトでは標準のフィールド更新APIでwidgetだけを設定してください。
+`collections`で足したコレクションの欄にも同じwidgetを指定できます（後述の「複数のコレクション」）。
 ページを開くと保存済み下書きをプレビュー枠だけで表示し、保存内容が変わると自動で読み込み直します。プレビュー枠はページの高さに合わせて伸びます。公開はEmDash標準の公開ボタンを使います。
 管理画面の部品はReactとブラウザー標準APIだけで動き、EmDash内部のライブラリーやホストの別名設定に依存しません。
 
@@ -105,6 +106,61 @@ const builder = {
 
 この例では`landing`の`index`を`/site`に、他のslugを`/site/{slug}`に表示します。`landing`には上記と同じtitle・description・documentのフィールドとdrafts・revisions・previewを設定し、EmDashのURL patternも`/site/{slug}`に合わせます。既存コンテンツの自動移行はしません。管理画面のdocumentプレビューも設定したコレクションを対象にします。
 パスにはローカルな固定セグメントだけを指定でき、外部URL、クエリー、相対移動、EmDashの管理用パスは使えません。既存ホストの同じURLを使うルートとの重複は避けてください。1ホストにつきBuilderは1設定です。
+
+### 複数のコレクション
+
+固定ページ以外のコレクション（例: 生産者`producer`）のjsonの欄にも、ページJSONを持たせられます。`collections`にコレクション名と欄の名前を書きます。
+
+```js
+// astro.config.mjs
+const builder = {
+  collection: 'pages', // 省略可。公開ルートとプレビュールートが描くコレクション
+  collections: [
+    { name: 'producer', field: 'document' },
+    'recipe', // 名前だけなら欄はdocument
+  ],
+};
+```
+
+- `collection`（既定`pages`）は今までどおりです。`basePath`・`homeSlug`・`previewPath`のルートが描くのは、このコレクションだけです。`collections`を書かない設定は、動きが変わりません。
+- `collections`に書いたコレクションでは、その欄の保存前と公開前に、固定ページと同じ検証を行います。ほかの欄には触れません。欄を含まない部分更新は通します。
+- `collection`のコレクションは書かなくても対象です。欄の名前を`document`以外にしたいときだけ、`{ name: 'pages', field: 'layout' }`のように書きます。同じコレクションは1回だけ書けます。
+- 欄はEmDashのスキーマで`json`型にし、`widget`に`builder:page-preview`を指定します。その編集画面でJSONの入力欄の代わりにプレビューが出ます。新規作成の画面（`/new`）では、保存後に開くよう案内する文を表示します。
+- MCPの`builder__catalog`の`guide`と`configuration.collections`に、対象のコレクションと欄の名前がすべて出ます。保存はEmDash標準の`content_create`・`content_update`を、そのコレクションに対して使います。
+
+足したコレクションのページは、ホストのルートが描きます。ヘッダーやほかの欄から描く部分も、ホストのレイアウトのままです。本文の解決には、対象のコレクションを指定した`pageResponse()`を使えます。
+
+```astro
+---
+// src/pages/producers/[slug].astro — コレクションのURL patternが /producers/{slug} の場合
+import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
+import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
+import '@interactive-inc/emdash-plugins/builder/styles.css';
+import components from '../../site-components.tsx';
+import builder from '../../builder.config.mjs'; // astro.config.mjsと同じ設定
+
+const { page, status } = await pageResponse(Astro.params.slug ?? '', { ...builder, collection: 'producer' }, components);
+Astro.response.status = status;
+---
+{page && <SiteRenderer view={page.view} components={components} />}
+```
+
+`pageResponse()`は公開済みのエントリを返し、署名付きのプレビューURLで開かれたときだけ、そのエントリの下書きを返します（`page.isPreview`）。ホストが`getEmDashEntry()`で読む場合も同じ規則です。
+
+#### プレビューのURLの決まり方
+
+| 対象 | プレビューのURL |
+| --- | --- |
+| `collection`のコレクション | `{previewPath}/{エントリのID}?_preview=…`（今までどおり。Builderのプレビュールートが描く） |
+| `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
+
+- 例: URL patternが`/producers/{slug}`で、slugが`ama-farm`なら`/producers/ama-farm?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
+- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すときは、プレビューURLを発行しません（管理画面とMCPに理由を返します）。
+- ロケールの接頭辞（`/en/...`）は付けません。多言語のルートで接頭辞が要るコレクションは、接頭辞なしのURLでも下書きを描けるようにしてください。
+- 署名はどのコレクションでも同じです。15分有効で、そのコレクションの1エントリだけを許可します。`collections`にないコレクションのプレビューURLは発行しません。
+- 管理画面のプレビュー枠は、スクリプトを実行しません（`allow-scripts`なし）。ホストのページは、JavaScriptなしでも読める表示にしてください。
+- `builderIntegration()`のmiddlewareは、`_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます（応答が自分で設定している場合は上書きしません）。キャッシュの禁止（`Cache-Control: private, no-store`）は、EmDashが有効な署名の応答に付けます。
+- MCPの`builder__preview`は`{ collection?, id }`を受け取ります。`collection`を省くと`collection`のコレクションです。
 
 `componentsModule`はホストのAstroプロジェクトルートからのパスです。独自部品を使うホストには`zod`（このパッケージと同じ4系）を直接依存として追加します。
 
@@ -186,11 +242,11 @@ Notice: defineComponent({
 
 CSPを独自に設定するホストでは、すべてのページでテーマのstyle属性（`.site`の`style`）を許可してください。モーションのあるページでは、さらに自オリジンのモジュールscript、Astroのislandが出力するインラインの`<script>`と`<style>`、JavaScript無効時用の`<noscript>`内のインライン`<style>`、動く要素のstyle属性を許可してください。モーションのないページと`motion: false`では、islandのscriptと`<noscript>`のstyleを出力しません。パッケージ既定のCSPは`frame-ancestors`・`object-src`・`base-uri`だけを制限します。
 
-`builderIntegration`はmiddlewareで、サイトとEmDashのすべての応答に`X-Content-Type-Options: nosniff`・`Referrer-Policy: no-referrer`・既定のCSPを付けます。応答がすでに設定しているヘッダーは上書きしません。`Response.redirect()`や`fetch()`の応答のようにヘッダーを変更できない応答は、状態コード・ヘッダー・本文を保ったまま作り直してから付けます。
+`builderIntegration`はmiddlewareで、サイトとEmDashのすべての応答に`X-Content-Type-Options: nosniff`・`Referrer-Policy: no-referrer`・既定のCSPを付けます。`_preview`付きの要求への応答には`X-Robots-Tag: noindex, nofollow`も付けます。応答がすでに設定しているヘッダーは上書きしません。`Response.redirect()`や`fetch()`の応答のようにヘッダーを変更できない応答は、状態コード・ヘッダー・本文を保ったまま作り直してから付けます。
 
 ### 権限と検証
 
-プレビュー発行はEmDashの`content:read_drafts`権限に従います。匿名とSubscriberは拒否し、Contributor・Author・Editor・Adminは許可します。MCPでは加えて`mcp:tools:builder`スコープが必要です。管理画面は標準セッションを使います。EmDash 1.3.1のプラグインRESTルートをPATで直接呼ぶ場合は`admin`スコープも必要ですが、ロールによる権限チェックは引き続き適用されます。署名リンクは発行から15分有効で、コレクションと1ページに限定されます。
+プレビュー発行はEmDashの`content:read_drafts`権限に従います。匿名とSubscriberは拒否し、Contributor・Author・Editor・Adminは許可します。MCPでは加えて`mcp:tools:builder`スコープが必要です。管理画面は標準セッションを使います。EmDash 1.3.1のプラグインRESTルートをPATで直接呼ぶ場合は`admin`スコープも必要ですが、ロールによる権限チェックは引き続き適用されます。署名リンクは発行から15分有効で、コレクションと1ページに限定されます。`collections`で足したコレクションも同じ権限で、設定にないコレクションには発行しません。
 
 - `vp run test`: ビルドなしでソースを検査します。EmDashの読取・署名境界はモックに置き換え、権限・発行対象・通信失敗・不正な保存データ・データ投影・独自部品・SSR・モーションのスキーマとCSSを確認します。
 - 小さな変更では、ルートから`vp run test -- tests/builder/document.test.ts`のように関係するテストファイルだけを指定できます。パスはこのパッケージからの相対パスで、複数指定できます。引数なしではすべての高速テストを実行します。
@@ -198,6 +254,17 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 - `vp run release`（ルート）: 全型検査・普段のテスト・結合テスト・Node/Cloudflareビルド・配布物の導入検査を実行します。PRの軽いCIとは別に、手動または`v*`タグのCIで実行します。[検査の分担と限界](../../.docs/testing.md)を参照してください。
 - `vp run smoke`: ローカルAPI/MCPで署名改ざん・期限切れ・別コレクション/ページへの流用・スコープ不足を確認します。`.env`または環境変数に、起動中のサーバーと同じ`EMDASH_PREVIEW_SECRET`が必要です。
 - `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
+
+### 変更履歴
+
+#### 0.2.0
+
+互換のある追加です。既存の設定（`collection`だけ、または省略）は、そのまま同じ動きをします。
+
+- `collections`で、固定ページ以外のコレクションの欄にもページJSONを持たせられるようにしました。保存前・公開前の検証、管理画面のプレビュー（`builder:page-preview`）、MCPの`builder__preview`（`collection`を指定）が対象です。
+- 足したコレクションのプレビューは、コレクションのURL patternから決まるサイトのURLで描きます。URL patternを読むため、プラグインの宣言に`schema:read`を足しました。
+- `builder__catalog`の`guide`と`configuration.collections`に、対象のコレクションをすべて載せます。プラグインの`configuration`ルートも`collections`を返します。
+- `_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます。
 
 ## ライセンス
 

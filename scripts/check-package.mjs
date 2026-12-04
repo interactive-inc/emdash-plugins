@@ -280,7 +280,7 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   productionServer = undefined;
   // Reconfigure the same isolated consumer to exercise all supported extension
   // points through a packaged install, including production bundling.
-  const configured = { collection: 'landing', basePath: '/site', previewPath: '/draft/view', homeSlug: 'index', componentsModule: './src/components.tsx' };
+  const configured = { collection: 'landing', collections: [{ name: 'producer', field: 'body' }], basePath: '/site', previewPath: '/draft/view', homeSlug: 'index', componentsModule: './src/components.tsx' };
   const configSource = await readFile(join(fixture, 'astro.config.mjs'), 'utf8');
   await writeFile(join(fixture, 'astro.config.mjs'), configSource.replace('builderIntegration()', `builderIntegration(${JSON.stringify(configured)})`).replace('builderPlugin()', `builderPlugin(${JSON.stringify(configured)})`));
   await writeFile(join(fixture, 'src/components.tsx'), `
@@ -300,6 +300,21 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   } } };
   // The host component's own root moves; motion adds no wrapper around it.
   const movingCallout = /<div class="stack[^"]*"><aside data-custom="notice">CUSTOM REGISTERED COMPONENT<\/aside><aside data-custom="callout" data-motion="" style="opacity:0">CUSTOM MOVING COMPONENT<\/aside><\/div>/;
+  // A second collection keeps its own fields and route; only its document field belongs to the builder.
+  seed.collections.push({ slug: 'producer', label: 'Producers', labelSingular: 'Producer', supports: ['drafts', 'revisions', 'preview'], urlPattern: '/producers/{slug}', fields: [
+    { slug: 'title', label: 'Name', type: 'string', required: true },
+    { slug: 'body', label: 'ページプレビュー', type: 'json', widget: 'builder:page-preview', required: true },
+  ] });
+  await mkdir(join(fixture, 'src/pages/producers'), { recursive: true });
+  await writeFile(join(fixture, 'src/pages/producers/[slug].astro'), `---
+import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
+import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
+import '@interactive-inc/emdash-plugins/builder/styles.css';
+import components from '../../components.tsx';
+const { page, status } = await pageResponse(Astro.params.slug ?? '', ${JSON.stringify({ ...configured, collection: 'producer' })}, components);
+Astro.response.status = status;
+---
+<html><body><header>PRODUCER HEADER {page?.title}</header>{page && <SiteRenderer view={page.view} components={components} />}</body></html>`);
   seed.content.landing = [{ id: 'landing-home', slug: 'index', status: 'published', data: { title: 'Custom home', document: customDocument } }];
   await writeFile(join(fixture, 'seed/seed.json'), JSON.stringify(seed));
   await startDevelopment(astroCli, developmentPort, developmentOrigin);
@@ -309,6 +324,8 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   assert.equal(customCatalog.descriptions.Callout.motion, true);
   assert.ok(customCatalog.motion.components.includes('Callout') && !customCatalog.motion.components.includes('Notice'), 'Only opted-in host components accept motion');
   assert.equal(customCatalog.configuration.collection, 'landing');
+  assert.deepEqual(customCatalog.configuration.collections, [{ name: 'landing', field: 'document' }, { name: 'producer', field: 'body' }]);
+  assert.match(customCatalog.guide, /producer \(data\.body\)/);
   const customValidation = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/validate', customSetup.token, { document: customDocument });
   assert.equal(customValidation.success, true);
   const unsupportedMotion = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/validate', customSetup.token, { document: { version: 1, spec: { root: 'notice', elements: { notice: { type: 'Notice', props: { text: 'Still', motion: { effect: 'fade' } } } } } } });
@@ -331,10 +348,43 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: 'invalid-custom', data: { title: 'Invalid', document: { version: 1, spec: { root: 'notice', elements: { notice: { type: 'Notice', props: { text: 123 } } } } } } }),
   });
   assert.equal(invalidCustom.status, 422);
+  // The second collection: the same validation on save, and a signed link to the entry's own page on the site.
+  const saveProducer = (slug, body) => fetch(new URL('/_emdash/api/content/producer', developmentOrigin), {
+    method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, data: { title: 'Ama Farm', body } }),
+  });
+  for (const invalid of [
+    { version: 1, spec: { root: 'notice', elements: { notice: { type: 'Notice', props: { text: 123 } } } } },
+    { version: 1, spec: { root: 'x', elements: { x: { type: 'Marquee', props: {} } } } },
+    { version: 1, spec: { elements: { notice: { type: 'Notice', props: { text: 'No root' } } } } },
+  ]) assert.equal((await saveProducer('invalid-producer', invalid)).status, 422, 'An invalid document in a second collection must not be saved');
+  const producerResponse = await saveProducer('ama-farm', customDocument);
+  assert.ok(producerResponse.ok, 'A valid document in a second collection must be saved');
+  const producer = (await producerResponse.json()).data;
+  const producerPreview = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/preview', customSetup.token, { collection: 'producer', id: producer.item.id });
+  assert.ok(producerPreview.url.startsWith('/producers/ama-farm?_preview='));
+  assert.equal(producerPreview.expiresIn, 900);
+  await checkPage(developmentOrigin, '/producers/ama-farm', 404);
+  const producerPage = await checkPage(developmentOrigin, producerPreview.url, 200, 'CUSTOM REGISTERED COMPONENT');
+  assert.ok(producerPage.html.includes('PRODUCER HEADER Ama Farm'), 'The preview is the host page, with what it draws around the document');
+  assert.match(producerPage.response.headers.get('cache-control'), /no-store/);
+  assert.match(producerPage.response.headers.get('x-robots-tag'), /noindex/);
+  // A link for one entry opens no other draft, and collections without a builder document get no link at all.
+  const otherProducer = (await (await saveProducer('other-farm', customDocument)).json()).data;
+  assert.ok(otherProducer.item.id);
+  await checkPage(developmentOrigin, producerPreview.url.replace('/producers/ama-farm', '/producers/other-farm'), 404);
+  await checkPage(developmentOrigin, producerPreview.url.replace('/producers/ama-farm', '/site/draft'), 404);
+  const unconfigured = await fetch(new URL('/_emdash/api/plugins/builder/preview', developmentOrigin), {
+    method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ collection: 'posts', id: 'bound-motion' }),
+  });
+  assert.ok(unconfigured.status >= 400 && !(await unconfigured.text()).includes('_preview='), 'An unconfigured collection must not receive a signed URL');
   await stopDevelopment();
   await run(process.execPath, [astroCli, 'build']);
   productionServer = spawn(process.execPath, ['dist/server/entry.mjs'], { cwd: fixture, env: { ...environment, HOST: '127.0.0.1', PORT: String(productionPort) }, stdio: ['ignore', 'pipe', 'pipe'] });
   await waitForServer(productionOrigin);
+  await checkPage(productionOrigin, '/producers/ama-farm', 404);
+  const productionProducer = await checkPage(productionOrigin, producerPreview.url, 200, 'PRODUCER HEADER Ama Farm');
+  assert.ok(productionProducer.html.includes('CUSTOM REGISTERED COMPONENT'));
+  assert.match(productionProducer.response.headers.get('x-robots-tag'), /noindex/);
   const productionCustom = await checkPage(productionOrigin, '/site', 200, 'CUSTOM REGISTERED COMPONENT');
   assertMoving(productionCustom.html, 'A custom production page with motion');
   assert.match(productionCustom.html, movingCallout);
@@ -343,6 +393,7 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   await checkPage(productionOrigin, customPreview.url, 200, 'CUSTOM REGISTERED COMPONENT');
   await checkPage(productionOrigin, '/existing', 200, 'Existing host route');
   console.log('PASS: custom component, collection, home slug, public and preview paths work in an independently installed dev and production host');
+  console.log('PASS: a second collection validates its document field and previews drafts on its own host route');
 
   productionServer.kill('SIGTERM');
   await once(productionServer, 'exit');

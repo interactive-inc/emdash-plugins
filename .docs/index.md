@@ -7,6 +7,7 @@
 - `builder`プラグインが検証・部品・MCP拡張・描画・CSS・プレビューを提供する。プラグインIDは`builder`で、widget・MCPスコープ・APIルートの名前空間になる。
 - ホストは`builderPlugin()`と`builderIntegration()`を同じ設定で登録する。integrationはEmDashが読み込むプラグインのruntimeを検査付きのものに差し替え、設定が違えば起動時に止める。`builderPlugin()`だけの構成（独自ルートで描画する場合）も保つ。
 - 既定の`pages.document`はバージョン付きJSON。保存先・公開URL・プレビューURL・トップページslugは設定可能。独自部品はホストのコードで登録し、MCP・検証・描画で共用する。保存前と描画前に共通カタログで検証する。
+- `collections`で足したコレクション（`{ name, field }`）は、検証・管理画面のプレビュー・MCPのプレビューだけを受け持つ。ページはホストのルートが描くので、プレビューのURLはコレクションのURL pattern（`schema:read`で読む）に`{slug}`と`{id}`を当てはめて作る。EmDashの内部関数（`interpolateUrlPattern`）は公開APIでないため使わず、日付トークンと`/_emdash`配下は発行を断る。署名は`collection`のコレクションと同じ`getPreviewUrl`で行い、設定にないコレクションは読む前に断る（下書きリンクの発行器にしない）。
 - GUIではdocumentの入力欄をプレビューへ置換し、チャット管理のタイトル・説明欄を隠す。公開・履歴・認証はEmDash標準。
 - MCPは登録済み部品を組み合わせる。任意のJavaScript・CSS・HTML・fetch先は受け付けない。部品の追加にはコード変更が必要。
 - プレビューと公開ページは同じレンダラーを使う。署名は1ページだけを許可し、参照記事の下書きへ権限を広げない。

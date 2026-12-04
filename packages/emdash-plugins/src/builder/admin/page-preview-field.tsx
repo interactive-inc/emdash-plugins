@@ -57,6 +57,6 @@ export function PagePreviewField(props: Props) {
   return <section aria-label="ページプレビュー">
     {preview.status === 'pending' && <p role="status">プレビューを読み込んでいます…</p>}
     {preview.status === 'error' && <p role="alert">{preview.message}</p>}
-    {preview.status === 'success' && <PagePreviewFrame url={preview.data} />}
+    {preview.status === 'success' && <PagePreviewFrame url={preview.data} widths={configuration.data.previewWidths} />}
   </section>;
 }

@@ -16,8 +16,8 @@ export async function pageResponse(identifier: string, options: BuilderOptions =
   }
 }
 
-/** The response of the host route, as Astro.response gives it. */
-type RouteResponse = { status: number; headers: Headers };
+/** The response of the host route: Astro.response, whose status may be unset. */
+type RouteResponse = ResponseInit & { readonly headers: Headers };
 /**
  * For the host route at a collection's documentPreviewPath: returns the document only when the
  * request's signed URL authorizes this entry, and sets the route's status and its private, unindexed headers.

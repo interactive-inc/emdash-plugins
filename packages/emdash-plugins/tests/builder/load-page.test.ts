@@ -1,5 +1,6 @@
 import { beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { AstroGlobal } from 'astro';
 
 const document = { version: 1, data: { posts: { collection: 'posts' } }, spec: { root: 'page', elements: {
   page: { type: 'Section', props: {}, children: ['title', 'grid'] },
@@ -160,7 +161,8 @@ test('documentPreview draws only a signed entry of its collection, and always an
   const shop = { id: 's1', data: { title: 'Shop', body: document } };
   const answer = async (result: EntryResult, ...identifier: [string | undefined] | []) => {
     getEntry.mock.mockImplementation(async () => result);
-    const response = { status: 0, headers: new Headers({ 'Cache-Control': 'public, max-age=600' }) };
+    // Typed as Astro gives it, status unset, so the README route type-checks as written.
+    const response: AstroGlobal['response'] = { headers: new Headers({ 'Cache-Control': 'public, max-age=600' }) };
     const page = await documentPreview(response, identifier.length ? identifier[0] : 's1', options);
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
     assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');

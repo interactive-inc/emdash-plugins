@@ -394,7 +394,8 @@ Astro.response.status = status;
     });
     const text = await response.text();
     const line = text.split('\n').find(value => value.startsWith('data: '));
-    return { text, result: (line ? JSON.parse(line.slice(6)) : JSON.parse(text)).result };
+    const envelope = line ? JSON.parse(line.slice(6)) : JSON.parse(text);
+    return { text, result: envelope.result, error: envelope.error };
   };
   const enabled = await fetch(new URL('/_emdash/api/admin/plugins/builder/mcp', developmentOrigin), {
     method: 'PUT', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json', 'X-EmDash-Request': '1' }, body: JSON.stringify({ enabled: true }),
@@ -406,11 +407,14 @@ Astro.response.status = status;
   const toolUrl = JSON.parse(toolPreview.result.content.find(block => block.type === 'text').text).url;
   assert.ok(toolUrl.startsWith('/shops/corner-shop?_preview='));
   await checkPage(developmentOrigin, toolUrl, 200, 'SHOP HEADER Corner Shop');
-  for (const [role, args] of [[10, { collection: 'shops', id: shop.item.id }], [50, { collection: 'posts', id: shop.item.id }]]) {
-    const denied = await callPreviewTool(tokenFor(role), args);
-    assert.ok(denied.result?.isError !== false && !denied.text.includes('_preview='), 'builder__preview must not sign this request');
-    assert.ok(!denied.result || denied.result.isError === true, 'builder__preview must report the refusal as an error');
-  }
+  // A refusal must be the tool's own answer for that reason, not some other failure.
+  const subscriber = await callPreviewTool(tokenFor(10), { collection: 'shops', id: shop.item.id });
+  assert.ok(subscriber.result?.isError === true || subscriber.error, 'builder__preview must refuse a role below Contributor');
+  assert.match(subscriber.text, /permission|forbidden|denied|scope|access|not found/i);
+  assert.ok(!subscriber.text.includes('_preview='), 'A denied role must not receive a signed URL');
+  const unconfiguredTool = await callPreviewTool(tokenFor(50), { collection: 'posts', id: shop.item.id });
+  assert.equal(unconfiguredTool.result?.isError, true, 'builder__preview must refuse an unconfigured collection');
+  assert.ok(!unconfiguredTool.text.includes('_preview='), 'An unconfigured collection must not receive a signed URL');
   await stopDevelopment();
   await run(process.execPath, [astroCli, 'build']);
   productionServer = spawn(process.execPath, ['dist/server/entry.mjs'], { cwd: fixture, env: { ...environment, HOST: '127.0.0.1', PORT: String(productionPort) }, stdio: ['ignore', 'pipe', 'pipe'] });

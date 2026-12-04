@@ -51,6 +51,11 @@ test('options list the default collection first and resolve to the same value ag
   // A name alone uses the field "document"; listing the default collection may rename its field.
   assert.deepEqual(resolveOptions({ collections: ['shops', { name: 'pages', field: 'layout' }] }).collections, [{ name: 'pages', field: 'layout' }, { name: 'shops', field: 'document' }]);
   assert.throws(() => resolveOptions({ collections: ['shops', { name: 'shops', field: 'other' }] }), /only once/);
+  assert.throws(() => resolveOptions({ collections: [{ name: 'shops', field: 'data' }] }), /named data/);
+  // Any number of collections resolves, and resolves again, as builderPlugin() hands the result to the runtime.
+  const many = resolveOptions({ collections: Array.from({ length: 60 }, (_, index) => `collection_${index}`) });
+  assert.equal(many.collections.length, 61);
+  assert.deepEqual(resolveOptions(many), many);
   for (const invalid of [{ name: 'Shop' }, { name: 'shops', field: 'my-field' }, { name: 'shops', path: '/x' }, 'bad name']) {
     assert.throws(() => resolveOptions({ collections: [invalid as never] }));
   }
@@ -137,7 +142,7 @@ test('a collection that is not configured is refused before any read, so the too
 test('a URL pattern that cannot address a draft on the site signs nothing', async test => {
   useSecret(test);
   test.after(() => { patterns.shops = '/shops/{slug}'; });
-  for (const pattern of [null, '', '/{year}/{month}/{slug}', 'shops/{slug}', '/_emdash/admin/{slug}', '/_emdash', '/shops/{slug}?draft=1', '/shops/{slug}#top']) {
+  for (const pattern of [null, '', '/', '/{year}/{month}/{slug}', 'shops/{slug}', '/_emdash/admin/{slug}', '/_emdash', '/_EmDash/{slug}', '/%5Femdash/{slug}', '/shops/../_emdash/{slug}', '/shops/./{slug}', '/\\evil.test/{slug}', '/shops\\{slug}', '/shops/{slug}?draft=1', '/shops/{slug}#top', '/shops/{slug} x', '/shops/%zz/{slug}']) {
     patterns.shops = pattern;
     await assert.rejects(() => preview(context({ collection: 'shops', id: 'entry-id' })), /URL pattern/, String(pattern));
   }
@@ -146,6 +151,12 @@ test('a URL pattern that cannot address a draft on the site signs nothing', asyn
   await preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug: '../../_emdash/admin?x=1#y' })));
   assert.equal(sign.mock.calls.at(-1)!.arguments[0].pathPattern, '/shops/..%2F..%2F_emdash%2Fadmin%3Fx%3D1%23y');
   assert.equal(sign.mock.callCount(), 1);
+  for (const slug of ['..', '.']) await assert.rejects(() => preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /URL pattern/);
+  // A signer that returns anything but the checked path is not trusted.
+  sign.mock.mockImplementationOnce(async () => '//evil.test/?_preview=signed');
+  await assert.rejects(() => preview(context({ collection: 'shops', id: 'entry-id' })), /URL pattern/);
+  sign.mock.resetCalls();
+  await preview(context({ collection: 'shops', id: 'x' }));
   // Without schema access the pattern is unknown, so nothing is signed either.
   const withoutSchema = { ...context({ collection: 'shops', id: 'entry-id' }), schema: undefined } as unknown as Context;
   await assert.rejects(() => preview(withoutSchema), /URL pattern/);
@@ -167,6 +178,9 @@ test('configuration, catalog, guide and the MCP tool name every collection that 
   assert.equal(tool.input.safeParse({ id: 'entry-id' }).success, true);
   // One collection: the guide reads as it did before other collections existed.
   assert.doesNotMatch(createPageGuide(resolveOptions({ collection: 'landing' })), /These collections also hold/);
+  // Callers of the exported guide pass plain options, as they did before collections existed.
+  assert.match(createPageGuide({ collection: 'landing', basePath: '/site', previewPath: '/draft', homeSlug: 'index', motion: true }), /on collection landing, with data:\{title,description\?,document\}/);
+  assert.match(createPageGuide(), /on collection pages/);
   assert.ok(plugin.capabilities!.includes('schema:read'));
 });
 

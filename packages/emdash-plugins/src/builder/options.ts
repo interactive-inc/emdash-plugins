@@ -2,12 +2,13 @@ import { z } from 'zod';
 
 const prefix = z.string().regex(/^(?:\/[a-zA-Z0-9_-]+)*$/);
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(60);
-const documentCollection = z.strictObject({ name, field: name.default('document') });
+// "data" is where EmDash keeps an entry's fields, so a field of that name could not be told apart from them.
+const documentCollection = z.strictObject({ name, field: name.refine(value => value !== 'data', 'The document field cannot be named data').default('document') });
 const optionsSchema = z.strictObject({
   // Served by the public and preview routes, and the default for the preview tool.
   collection: name.default('pages'),
   // More collections whose document field is validated and previewed; their pages are the host's own routes.
-  collections: z.array(z.union([name.transform(value => ({ name: value, field: 'document' })), documentCollection])).max(50).default([]),
+  collections: z.array(z.union([name.transform(value => ({ name: value, field: 'document' })), documentCollection])).default([]),
   basePath: prefix.default(''),
   previewPath: prefix.refine(value => value.length > 0 && !value.startsWith('/_emdash'), 'Preview path must be outside EmDash').default('/preview'),
   homeSlug: z.string().regex(/^[a-zA-Z0-9_-]+$/).max(200).default('home'),

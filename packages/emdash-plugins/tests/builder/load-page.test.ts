@@ -141,6 +141,7 @@ test('the default collection reads its document from the configured field', asyn
   getEntry.mock.mockImplementation(async () => ({ entry: { id: 'e1', data: { title: 'Title', slug: 'home', layout: document } }, error: null, isPreview: false }));
   const response = await pageResponse('home', { collections: [{ name: 'pages', field: 'layout' }, 'shops'] });
   assert.equal(response.status, 200);
+  assert.equal(response.page?.view.spec.root, 'page');
   assert.deepEqual(getEntry.mock.calls[0]!.arguments, ['pages', 'home']);
 });
 

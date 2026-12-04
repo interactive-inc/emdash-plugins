@@ -125,7 +125,7 @@ const builder = {
 - `collection`（既定`pages`）は今までどおりです。`basePath`・`homeSlug`・`previewPath`のルートが描くのは、このコレクションだけです。`collections`を書かない設定は、動きが変わりません。
 - `collections`に書いたコレクションでは、その欄の保存前と公開前に、固定ページと同じ検証を行います。ほかの欄には触れません。欄を含まない部分更新は通します。
 - 足したコレクションでは、欄が空（未設定・`null`）のエントリも保存・公開できます。管理画面で名前などの欄だけを入れて作り、あとからチャットで本文を足せます。空でない値は、必ずページJSONとして検証します。`collection`のコレクションは今までどおりページJSONが必須です。
-- `collection`のコレクションは書かなくても対象です。欄の名前を`document`以外にしたいときだけ、`{ name: 'pages', field: 'layout' }`のように書きます。同じコレクションは1回だけ書けます。
+- `collection`のコレクションは書かなくても対象です。欄の名前を`document`以外にしたいときだけ、`{ name: 'pages', field: 'layout' }`のように書きます。同じコレクションは1回だけ書けます。欄の名前に`data`は使えません（EmDashがエントリの欄をまとめる名前と区別できないため）。
 - 欄はEmDashのスキーマで`json`型にし、`widget`に`builder:page-preview`を指定します。その編集画面でJSONの入力欄の代わりにプレビューが出ます。新規作成の画面（`/new`）では、保存後に開くよう案内する文を表示します。
 - MCPの`builder__catalog`の`guide`と`configuration.collections`に、対象のコレクションと欄の名前がすべて出ます。保存はEmDash標準の`content_create`・`content_update`を、そのコレクションに対して使います。
 
@@ -156,11 +156,11 @@ Astro.response.status = status;
 | `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
 
 - 例: URL patternが`/shops/{slug}`で、slugが`corner-shop`なら`/shops/corner-shop?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
-- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
+- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すとき、`..`・`\`・クエリーなど通常のパス以外の書き方を含むときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
 - ロケールの接頭辞（`/en/...`）は付けません。多言語のルートで接頭辞が要るコレクションは、接頭辞なしのURLでも下書きを描けるようにしてください。
 - 署名はどのコレクションでも同じです。15分有効で、そのコレクションの1エントリだけを許可します。`collections`にないコレクションのプレビューURLは発行しません。
 - 管理画面のプレビュー枠は、スクリプトを実行しません（`allow-scripts`なし）。ホストのページは、JavaScriptなしでも読める表示にしてください。同じサイトからの埋め込みを禁じるページ（CSPの`frame-ancestors 'none'`や`X-Frame-Options: DENY`）は、枠に表示できません。
-- `builderIntegration()`のmiddlewareは、`_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます（応答が自分で設定している場合は上書きしません）。キャッシュの禁止（`Cache-Control: private, no-store`）は、EmDashが有効な署名の応答に付けます。
+- `builderIntegration()`のmiddlewareは、`_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます（応答が自分で設定している値は残し、`noindex`も`none`も含まない場合は追記します）。キャッシュの禁止（`Cache-Control: private, no-store`）は、EmDashが有効な署名の応答に付けます。
 - MCPの`builder__preview`は`{ collection?, id }`を受け取ります。`collection`を省くと`collection`のコレクションです。
 
 `componentsModule`はホストのAstroプロジェクトルートからのパスです。独自部品を使うホストには`zod`（このパッケージと同じ4系）を直接依存として追加します。
@@ -243,7 +243,7 @@ Notice: defineComponent({
 
 CSPを独自に設定するホストでは、すべてのページでテーマのstyle属性（`.site`の`style`）を許可してください。モーションのあるページでは、さらに自オリジンのモジュールscript、Astroのislandが出力するインラインの`<script>`と`<style>`、JavaScript無効時用の`<noscript>`内のインライン`<style>`、動く要素のstyle属性を許可してください。モーションのないページと`motion: false`では、islandのscriptと`<noscript>`のstyleを出力しません。パッケージ既定のCSPは`frame-ancestors`・`object-src`・`base-uri`だけを制限します。
 
-`builderIntegration`はmiddlewareで、サイトとEmDashのすべての応答に`X-Content-Type-Options: nosniff`・`Referrer-Policy: no-referrer`・既定のCSPを付けます。`_preview`付きの要求への応答には`X-Robots-Tag: noindex, nofollow`も付けます。応答がすでに設定しているヘッダーは上書きしません。`Response.redirect()`や`fetch()`の応答のようにヘッダーを変更できない応答は、状態コード・ヘッダー・本文を保ったまま作り直してから付けます。
+`builderIntegration`はmiddlewareで、サイトとEmDashのすべての応答に`X-Content-Type-Options: nosniff`・`Referrer-Policy: no-referrer`・既定のCSPを付けます。`_preview`付きの要求への応答には`X-Robots-Tag: noindex, nofollow`も付けます（ホストの値が索引を許していても追記します）。応答がすでに設定しているヘッダーは上書きしません。`Response.redirect()`や`fetch()`の応答のようにヘッダーを変更できない応答は、状態コード・ヘッダー・本文を保ったまま作り直してから付けます。
 
 ### 権限と検証
 

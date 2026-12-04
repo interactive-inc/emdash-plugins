@@ -1,7 +1,7 @@
 import { defineCatalog } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
 import { z } from 'zod';
-import { resolveOptions, type ResolvedOptions } from './options.ts';
+import { resolveOptions, type BuilderOptions, type ResolvedOptions } from './options.ts';
 import { defaultListItems } from './list-limits.ts';
 import { maxMotionElements, motionTokens } from './motion-tokens.ts';
 
@@ -102,7 +102,8 @@ const others = (options: ResolvedOptions) => options.collections.length < 2 ? ''
 These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. There the document is optional: an entry may exist without one. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.`;
 
 /** The MCP guide reflects the host's configured collections and routes. */
-export function createPageGuide(options: ResolvedOptions = resolveOptions()): string {
+export function createPageGuide(input: BuilderOptions = {}): string {
+  const options = resolveOptions(input);
   return `Build pages as a versioned document: {version:1,spec:{root,elements},theme?,data?}.
 Elements are {type,props,children?}. Only the supplied catalog components are allowed.
 Bind props with {"$state":"/page/title"}, {"$state":"/data/article/title"}, or {"$item":"title"} inside a repeat.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pluginId } from '../constants.ts';
+import { isSitePath } from '../site-path.ts';
 
 const previewResponse = z.object({ success: z.literal(true), data: z.object({ url: z.string() }) });
 const collectionName = z.string().regex(/^[a-z][a-z0-9_]*$/);
@@ -30,7 +31,7 @@ export const getPagePreview = async (target: string | PreviewTarget, signal: Abo
   const url = new URL(value, 'https://builder.invalid');
   // The frame may show only a signed page of this site, written exactly as the browser will request it.
   const local = url.origin === 'https://builder.invalid' && value === `${url.pathname}${url.search}` && !value.startsWith('//') && !!url.searchParams.get('_preview');
-  const expected = collection === undefined ? value.startsWith(`${path}/`) : url.pathname !== '/_emdash' && !url.pathname.startsWith('/_emdash/');
+  const expected = collection === undefined ? value.startsWith(`${path}/`) : isSitePath(url.pathname);
   if (!local || !expected) throw new Error('プレビューURLが不正です。');
   return value;
 };

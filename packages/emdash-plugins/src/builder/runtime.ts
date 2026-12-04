@@ -6,6 +6,7 @@ import { pluginId, pluginVersion } from './constants.ts';
 import { resolveOptions, type BuilderOptions } from './options.ts';
 import { componentContract, type ComponentExtensions } from './extensions.ts';
 import { maxMotionElements, motionTokens } from './motion-tokens.ts';
+import { isSitePath } from './site-path.ts';
 
 // EmDash's Contributor role is the lowest role that may read drafts.
 const contributorRole = 20;
@@ -14,10 +15,10 @@ const pageInput = z.object({ collection: z.string().regex(/^[a-z][a-z0-9_]*$/).m
 
 /** The entry's own site path from its collection's URL pattern; null when the pattern cannot address a draft. */
 function entryPath(pattern: string, entry: { id: string; slug: string | null }): string | null {
-  const path = pattern.replaceAll('{slug}', encodeURIComponent(entry.slug || entry.id)).replaceAll('{id}', encodeURIComponent(entry.id)).replace(/\/{2,}/g, '/');
+  const filled = pattern.replaceAll('{slug}', encodeURIComponent(entry.slug || entry.id)).replaceAll('{id}', encodeURIComponent(entry.id)).replace(/\/{2,}/g, '/');
+  const path = filled.length > 1 && filled.endsWith('/') ? filled.slice(0, -1) : filled;
   // Date tokens have no value before publication, and EmDash's own routes never show a page.
-  if (!path.startsWith('/') || /[{}?#]/.test(path) || path === '/_emdash' || path.startsWith('/_emdash/')) return null;
-  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  return isSitePath(path) ? path : null;
 }
 
 export function createPlugin(input: BuilderOptions = {}, components: ComponentExtensions = {}) {
@@ -103,10 +104,10 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
             if (!path) throw new Error(`The URL pattern of collection ${collection} must be a site path made of {slug} or {id}`);
             pathPattern = path;
           }
-          return {
-            url: await getPreviewUrl({ collection, id: page.id, secret: previewSecret, expiresIn: '15m', pathPattern }),
-            expiresIn: 900,
-          };
+          const url = await getPreviewUrl({ collection, id: page.id, secret: previewSecret, expiresIn: '15m', pathPattern });
+          // The signer parses the path as a URL; the link must still be the path that was checked.
+          if (collection !== options.collection && !url.startsWith(`${pathPattern}?_preview=`)) throw new Error(`The URL pattern of collection ${collection} must be a site path made of {slug} or {id}`);
+          return { url, expiresIn: 900 };
         },
       },
     },

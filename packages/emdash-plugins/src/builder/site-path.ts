@@ -9,6 +9,6 @@ export function isSitePath(path: string): boolean {
     let decoded: string;
     try { decoded = decodeURIComponent(segment); } catch { return false; }
     // eslint-disable-next-line no-control-regex -- control characters are exactly what must not pass
-    return !/[%/\\\u0000-\u001f\u007f]/.test(decoded) && decoded !== '.' && decoded !== '..' && decoded.toLowerCase() !== '_emdash';
+    return !/[%/\\\u0000-\u001f\u007f-\u009f]/.test(decoded) && decoded !== '.' && decoded !== '..' && decoded.toLowerCase() !== '_emdash';
   });
 }

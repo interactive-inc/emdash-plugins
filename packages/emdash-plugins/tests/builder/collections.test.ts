@@ -148,7 +148,8 @@ test('a URL pattern that cannot address a draft on the site signs nothing', asyn
   }
   // A slug cannot leave the pattern's path, add a query, or hide a path behind another round of decoding.
   patterns.shops = '/shops/{slug}';
-  for (const slug of ['..', '.', '../../_emdash/admin?x=1#y', 'a/b', 'a\\b', '%2e%2e', '%255femdash', '_emdash', '_EmDash', 'a\nb']) await assert.rejects(() => preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /URL pattern/);
+  for (const slug of ['..', '.', '../../_emdash/admin?x=1#y', 'a/b', 'a\\b', '%2e%2e', '%255femdash', '_emdash', '_EmDash', 'a\nb', 'a\u0085b']) await assert.rejects(() => preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /URL pattern/);
+  assert.equal(sign.mock.callCount(), 0);
   // A signer that returns anything but the checked path is not trusted.
   sign.mock.mockImplementationOnce(async () => '//evil.test/?_preview=signed');
   await assert.rejects(() => preview(context({ collection: 'shops', id: 'entry-id' })), /URL pattern/);

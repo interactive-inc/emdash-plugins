@@ -17,8 +17,11 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
 };
 
 function addSecurityHeaders(headers: Headers, preview: boolean) {
-  // Robots directives add up to the most restrictive, so a host's own value is kept and noindex still applies.
-  if (preview && !headers.get('X-Robots-Tag')?.split(',').some(value => /^(?:noindex|none)$/i.test(value.trim()))) headers.append('X-Robots-Tag', 'noindex, nofollow');
+  if (preview) {
+    // Directives after a crawler name apply to that crawler only, so the rule for everyone goes first; the host's own value follows.
+    const own = headers.get('X-Robots-Tag');
+    if (!own?.startsWith('noindex, nofollow')) headers.set('X-Robots-Tag', own ? `noindex, nofollow, ${own}` : 'noindex, nofollow');
+  }
   if (!headers.has('X-Content-Type-Options')) headers.set('X-Content-Type-Options', 'nosniff');
   if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'no-referrer');
   // The admin can embed its own site preview; other sites cannot frame this app.

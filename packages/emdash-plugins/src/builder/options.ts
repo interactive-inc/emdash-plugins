@@ -16,6 +16,10 @@ const documentCollection = z.strictObject({
   documentPreviewPath: entryPreviewPath.optional(),
 });
 type DocumentCollection = z.output<typeof documentCollection>;
+const previewWidth = z.number().int().min(240).max(3840);
+/** CSS pixel widths the admin preview frame lays the page out at. `.default({})` would skip the inner defaults. */
+export const previewWidthsSchema = z.strictObject({ desktop: previewWidth.default(1280), mobile: previewWidth.default(390) }).prefault({});
+export type PreviewWidths = z.output<typeof previewWidthsSchema>;
 const optionsSchema = z.strictObject({
   // Served by the public and preview routes, and the default for the preview tool.
   collection: name.default('pages'),
@@ -27,6 +31,7 @@ const optionsSchema = z.strictObject({
   componentsModule: z.string().min(1).optional(),
   // false keeps every page script-free and keeps componentsModule out of the browser bundle.
   motion: z.boolean().default(true),
+  previewWidths: previewWidthsSchema,
 });
 export type BuilderOptions = z.input<typeof optionsSchema>;
 export type ResolvedOptions = z.output<typeof optionsSchema>;

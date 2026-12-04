@@ -155,7 +155,7 @@ Astro.response.status = status;
 | `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
 
 - 例: URL patternが`/producers/{slug}`で、slugが`ama-farm`なら`/producers/ama-farm?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
-- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すときは、プレビューURLを発行しません（管理画面とMCPに理由を返します）。
+- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
 - ロケールの接頭辞（`/en/...`）は付けません。多言語のルートで接頭辞が要るコレクションは、接頭辞なしのURLでも下書きを描けるようにしてください。
 - 署名はどのコレクションでも同じです。15分有効で、そのコレクションの1エントリだけを許可します。`collections`にないコレクションのプレビューURLは発行しません。
 - 管理画面のプレビュー枠は、スクリプトを実行しません（`allow-scripts`なし）。ホストのページは、JavaScriptなしでも読める表示にしてください。

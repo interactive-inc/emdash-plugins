@@ -17,7 +17,6 @@ const optionsSchema = z.strictObject({
 });
 export type BuilderOptions = z.input<typeof optionsSchema>;
 export type ResolvedOptions = z.output<typeof optionsSchema>;
-export type DocumentCollection = ResolvedOptions['collections'][number];
 /** The result always lists the default collection first, so resolving it again changes nothing. */
 export function resolveOptions(options: BuilderOptions = {}): ResolvedOptions {
   const result = optionsSchema.parse(options);

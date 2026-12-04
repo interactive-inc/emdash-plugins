@@ -98,8 +98,12 @@ For lists put stagger: ${list(motionTokens.stagger)} on a Stack or Grid. The con
 Never put motion on a Section, on an element that contains a Section, or inside an element that already moves. motion is a literal object, never a $state/$item binding; there are no custom timings, easing, CSS or scripts. At most ${maxMotionElements} elements may move per page: each staggered child and each repeated copy counts, and a list repeats up to its limit (${defaultListItems} when unset).
 Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.`;
 
+const documentOnly = (options: ResolvedOptions) => {
+  const names = options.collections.filter(item => item.previewPath).map(item => item.name);
+  return names.length ? ` For ${names.join(', ')} the link shows the document alone, without the rest of the entry's page.` : '';
+};
 const others = (options: ResolvedOptions) => options.collections.length < 2 ? '' : `
-These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. There the document is optional: an entry may exist without one. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.`;
+These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. There the document is optional: an entry may exist without one. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.${documentOnly(options)}`;
 
 /** The MCP guide reflects the host's configured collections and routes. */
 export function createPageGuide(input: BuilderOptions = {}): string {

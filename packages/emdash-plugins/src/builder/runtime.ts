@@ -6,27 +6,21 @@ import { pluginId, pluginVersion } from './constants.ts';
 import { resolveOptions, type BuilderOptions } from './options.ts';
 import { componentContract, type ComponentExtensions } from './extensions.ts';
 import { maxMotionElements, motionTokens } from './motion-tokens.ts';
-import { isSitePath } from './site-path.ts';
+import { fillSitePath } from './site-path.ts';
 
 // EmDash's Contributor role is the lowest role that may read drafts.
 const contributorRole = 20;
 const documentInput = z.object({ document: z.unknown() });
 const pageInput = z.object({ collection: z.string().regex(/^[a-z][a-z0-9_]*$/).max(60).optional(), id: z.string().min(1).max(200) });
 
-/** The entry's own site path from its collection's URL pattern; null when the pattern cannot address a draft. */
-function entryPath(pattern: string, entry: { id: string; slug: string | null }): string | null {
-  const filled = pattern.replaceAll('{slug}', encodeURIComponent(entry.slug || entry.id)).replaceAll('{id}', encodeURIComponent(entry.id)).replace(/\/{2,}/g, '/');
-  const path = filled.length > 1 && filled.endsWith('/') ? filled.slice(0, -1) : filled;
-  // Date tokens have no value before publication, and EmDash's own routes never show a page.
-  return isSitePath(path) ? path : null;
-}
-
 export function createPlugin(input: BuilderOptions = {}, components: ComponentExtensions = {}) {
   const options = resolveOptions(input);
   const contract = componentContract(components);
   const validate = (document: unknown) => validateDocument(document, components);
   const guide = createPageGuide(options);
-  const fields = new Map(options.collections.map(item => [item.name, item.field]));
+  const configured = new Map(options.collections.map(item => [item.name, item]));
+  // The default collection is always previewed by the builder's own route.
+  if (options.collections[0]!.previewPath) throw new Error(`Collection ${options.collection} is previewed at ${options.previewPath}/{id}; previewPath applies only to added collections`);
   const schemas = Object.fromEntries(Object.entries(contract.props).map(([name, props]) => [name, { props: z.toJSONSchema(props), ...(components[name] ? { description: components[name].description, container: !!components[name].container, motion: !!components[name].motion } : {}) }]));
   const motion = {
     enabled: options.motion,
@@ -47,7 +41,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
       'content:beforeSave': {
         errorPolicy: 'abort',
         handler: async event => {
-          const field = fields.get(event.collection);
+          const field = configured.get(event.collection)?.field;
           if (field === undefined) return;
           if (!event.isNew && !Object.hasOwn(event.content, field)) return;
           // An added collection's entry may have no page body yet; the default collection is nothing without one.
@@ -60,7 +54,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
       'content:beforePublish': {
         errorPolicy: 'abort',
         handler: async event => {
-          const field = fields.get(event.collection);
+          const field = configured.get(event.collection)?.field;
           if (field === undefined) return;
           const { content } = event;
           const data = content.data && typeof content.data === 'object' && !Array.isArray(content.data) ? content.data as Record<string, unknown> : null;
@@ -93,23 +87,26 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
           const input = pageInput.parse(ctx.input);
           const collection = input.collection ?? options.collection;
           // Only configured collections: this route must not sign draft links for the rest of the site.
-          if (!fields.has(collection)) throw new Error(`Collection ${collection} is not configured for builder documents`);
+          const item = configured.get(collection);
+          if (!item) throw new Error(`Collection ${collection} is not configured for builder documents`);
           const page = await ctx.content?.get(collection, input.id);
           if (!page) throw new Error('Page not found');
           const previewSecret = process.env.EMDASH_PREVIEW_SECRET;
           if (!previewSecret) throw new Error('Configure EMDASH_PREVIEW_SECRET before creating preview links');
           let pathPattern = `${options.previewPath}/{id}`;
+          // Other collections are drawn by the host's own route: its previewPath, else the entry's site URL.
+          const source = item.previewPath ? 'previewPath' : 'URL pattern';
+          const invalid = `The ${source} of collection ${collection} must be a site path made of {slug} or {id}`;
           if (collection !== options.collection) {
-            // Other collections are drawn by the host's own route, at the entry's site URL.
-            const pattern = (await ctx.schema?.getCollection(collection))?.urlPattern;
+            const pattern = item.previewPath ?? (await ctx.schema?.getCollection(collection))?.urlPattern;
             if (!pattern) throw new Error(`Set a URL pattern on collection ${collection} before creating preview links`);
-            const path = entryPath(pattern, page);
-            if (!path) throw new Error(`The URL pattern of collection ${collection} must be a site path made of {slug} or {id}`);
+            const path = fillSitePath(pattern, page);
+            if (!path) throw new Error(invalid);
             pathPattern = path;
           }
           const url = await getPreviewUrl({ collection, id: page.id, secret: previewSecret, expiresIn: '15m', pathPattern });
           // The signer parses the path as a URL; the link must still be the path that was checked.
-          if (collection !== options.collection && !url.startsWith(`${pathPattern}?_preview=`)) throw new Error(`The URL pattern of collection ${collection} must be a site path made of {slug} or {id}`);
+          if (collection !== options.collection && !url.startsWith(`${pathPattern}?_preview=`)) throw new Error(invalid);
           return { url, expiresIn: 900 };
         },
       },

@@ -1,14 +1,26 @@
 import { z } from 'zod';
+import { isSitePath } from './site-path.ts';
 
 const prefix = z.string().regex(/^(?:\/[a-zA-Z0-9_-]+)*$/);
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(60);
-// "data" is where EmDash keeps an entry's fields, so a field of that name could not be told apart from them.
-const documentCollection = z.strictObject({ name, field: name.refine(value => value !== 'data', 'The document field cannot be named data').default('document') });
+// A site path the host draws the document alone at; every {id} and {slug} is filled per entry.
+const entryPreviewPath = z.string().max(200).refine(
+  value => /\{(?:id|slug)\}/.test(value) && isSitePath(value.replaceAll('{id}', 'id').replaceAll('{slug}', 'slug')),
+  'previewPath must be a site path outside /_emdash that contains {id} or {slug} and no other tokens, dot segments, backslashes, query or fragment',
+);
+const documentCollection = z.strictObject({
+  name,
+  // "data" is where EmDash keeps an entry's fields, so a field of that name could not be told apart from them.
+  field: name.refine(value => value !== 'data', 'The document field cannot be named data').default('document'),
+  // Omitted: the preview is the entry's site URL from its EmDash URL pattern.
+  previewPath: entryPreviewPath.optional(),
+});
+type DocumentCollection = z.output<typeof documentCollection>;
 const optionsSchema = z.strictObject({
   // Served by the public and preview routes, and the default for the preview tool.
   collection: name.default('pages'),
   // More collections whose document field is validated and previewed; their pages are the host's own routes.
-  collections: z.array(z.union([name.transform(value => ({ name: value, field: 'document' })), documentCollection])).default([]),
+  collections: z.array(z.union([name.transform((value): DocumentCollection => ({ name: value, field: 'document' })), documentCollection])).default([]),
   basePath: prefix.default(''),
   previewPath: prefix.refine(value => value.length > 0 && !value.startsWith('/_emdash'), 'Preview path must be outside EmDash').default('/preview'),
   homeSlug: z.string().regex(/^[a-zA-Z0-9_-]+$/).max(200).default('home'),
@@ -25,6 +37,10 @@ export function resolveOptions(options: BuilderOptions = {}): ResolvedOptions {
   if (result.basePath === result.previewPath || result.basePath.startsWith(`${result.previewPath}/`)) throw new Error('Page and preview routes overlap');
   const names = result.collections.map(item => item.name);
   if (new Set(names).size !== names.length) throw new Error('Each collection may be listed only once');
-  const primary = result.collections.find(item => item.name === result.collection) ?? { name: result.collection, field: 'document' };
+  for (const item of result.collections) {
+    // The builder's own preview route draws only the default collection, so it cannot serve another one.
+    if (item.previewPath?.startsWith(`${result.previewPath}/`) && !item.previewPath.slice(result.previewPath.length + 1).includes('/')) throw new Error(`previewPath of collection ${item.name} overlaps the builder preview route ${result.previewPath}/{id}`);
+  }
+  const primary = result.collections.find(item => item.name === result.collection) ?? { name: result.collection, field: 'document' } satisfies DocumentCollection;
   return { ...result, collections: [primary, ...result.collections.filter(item => item !== primary)] };
 }

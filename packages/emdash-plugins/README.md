@@ -154,6 +154,7 @@ Astro.response.status = status;
 | --- | --- |
 | `collection`のコレクション | `{previewPath}/{エントリのID}?_preview=…`（今までどおり。Builderのプレビュールートが描く） |
 | `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
+| `collections`で足し、`previewPath`を書いたコレクション | `previewPath`に`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートがdocumentだけを描く。後述） |
 
 - 例: URL patternが`/shops/{slug}`で、slugが`corner-shop`なら`/shops/corner-shop?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
 - 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すとき、`..`・`\`・クエリーなど通常のパス以外の書き方を含むときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
@@ -162,6 +163,54 @@ Astro.response.status = status;
 - 管理画面のプレビュー枠は、スクリプトを実行しません（`allow-scripts`なし）。ホストのページは、JavaScriptなしでも読める表示にしてください。同じサイトからの埋め込みを禁じるページ（CSPの`frame-ancestors 'none'`や`X-Frame-Options: DENY`）は、枠に表示できません。
 - `builderIntegration()`のmiddlewareは、`_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます（応答が自分で設定している値は、その後ろに残します）。キャッシュの禁止（`Cache-Control: private, no-store`）は、EmDashが有効な署名の応答に付けます。
 - MCPの`builder__preview`は`{ collection?, id }`を受け取ります。`collection`を省くと`collection`のコレクションです。
+
+#### documentだけのプレビュー（`previewPath`）
+
+URL patternのページには、ヘッダー・フッターや、題・アイキャッチ・概要などほかの欄から描く部分も出ます。編集画面ではそれらを上の入力欄で直すので、プレビューと重なり、どこがdocumentかも分かりにくくなります。`collections`の項目に`previewPath`を書くと、そのコレクションのプレビューのURLを、documentだけを描くホストのルートにできます。
+
+```js
+// astro.config.mjs
+const builder = {
+  collections: [
+    { name: 'shops', field: 'document', previewPath: '/preview/shops/{id}' },
+  ],
+};
+```
+
+- 管理画面のプレビュー枠とMCPの`builder__preview`は、どちらもこのURLを使います。ページ全体は、EmDash標準の「Preview」ボタン（URL pattern）で開けます。
+- `previewPath`は`{id}`か`{slug}`を1つ以上含むサイトのパスです。URL patternと同じく、`/_emdash`配下、`..`・`.`、`\`、クエリー・`#`、ほかのトークン（`{year}`など）は使えません。末尾に`/`も付けません。Builderのプレビュールート（`{previewPath}/{id}`、既定`/preview/{id}`）と同じ形も、そのルートが`collection`のコレクションしか描かないため使えません（`/preview/shops/{id}`のように1段深くします）。どれも起動時に理由つきで止まります。
+- `collection`のコレクションには書けません（Builderのプレビュールートで描くため）。書くと起動時に止まります。
+- 書かないコレクションは、今までどおりURL patternを使います。`previewPath`を書いたコレクションには、URL patternがなくても構いません。
+- 署名・15分・1エントリだけの許可・下書きを読む権限の検査は、URL patternのときと同じです。
+
+ルートはホストが用意します。BuilderのページはサイトのCSSを読まないので、部品の見た目をサイトのCSSに頼るサイトでも崩れないよう、サイトのCSSだけを読む小さなレイアウトで描きます。
+
+```astro
+---
+// src/pages/preview/shops/[id].astro — previewPath: '/preview/shops/{id}'
+import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
+import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
+import '@interactive-inc/emdash-plugins/builder/styles.css';
+import PreviewLayout from '../../../layouts/PreviewLayout.astro'; // サイトのCSSだけを読むレイアウト
+import components from '../../../site-components.tsx';
+import builder from '../../../builder.config.mjs'; // astro.config.mjsと同じ設定
+
+const result = await pageResponse(Astro.params.id ?? '', { ...builder, collection: 'shops' }, components);
+// 署名付きのURLで開かれたときだけ描く。推測したIDでは、下書きも公開済みのページも出さない。
+const page = result.page?.isPreview ? result.page : null;
+// 欄が空のエントリは、何も描かずに200で返す。
+const empty = result.status === 200 && !result.page;
+Astro.response.status = page || empty ? 200 : result.status === 503 ? 503 : 404;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+<PreviewLayout>{page && <SiteRenderer view={page.view} components={components} />}</PreviewLayout>
+```
+
+- `pageResponse()`の1つ目の引数は、slugでもエントリのIDでも構いません（EmDashの`getEmDashEntry()`がどちらでも読みます）。`{id}`のパスならIDが、`{slug}`のパスならslug（slugのない下書きはID）が届きます。
+- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。
+- 管理画面の枠はスクリプトを実行しません。サイトのレイアウトもJavaScriptなしで読める表示にしてください。
+- サイトのmiddlewareが`/preview/…`を別のURLへ転送している場合は、このパスを転送しないようにしてください。
 
 `componentsModule`はホストのAstroプロジェクトルートからのパスです。独自部品を使うホストには`zod`（このパッケージと同じ4系）を直接依存として追加します。
 
@@ -254,9 +303,16 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 - `vp run test:integration`: 実EmDashの署名対象と15分の有効期間（足したコレクションを含む）、integrationとpluginの設定一致、模擬ブラウザーでのハイドレーションと管理画面のプレビュー欄を確認します。ルートから実行するとサンプルの配布パッケージ利用も検査します。
 - `vp run release`（ルート）: 全型検査・普段のテスト・結合テスト・Node/Cloudflareビルド・配布物の導入検査を実行します。PRの軽いCIとは別に、手動または`v*`タグのCIで実行します。[検査の分担と限界](../../.docs/testing.md)を参照してください。
 - `vp run smoke`: ローカルAPI/MCPで署名改ざん・期限切れ・別コレクション/ページへの流用・スコープ不足を確認します。`.env`または環境変数に、起動中のサーバーと同じ`EMDASH_PREVIEW_SECRET`が必要です。
-- `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。2つ目のコレクションの検証と、ホストのルートでの下書きプレビュー（REST・MCP）も確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
+- `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。2つ目のコレクションの検証と、ホストのルートでの下書きプレビュー（REST・MCP）、`previewPath`を書いたコレクションのdocumentだけのプレビュー（IDで読むこと、ほかのエントリの署名では描かないこと）も確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
 
 ### 変更履歴
+
+#### 0.3.0
+
+互換のある追加です。`previewPath`を書かない設定は、そのまま同じ動きをします。
+
+- `collections`の項目に`previewPath`を書けるようにしました。そのコレクションの管理画面のプレビューとMCPの`builder__preview`は、URL patternの代わりにこのパスで署名付きのURLを出します。ホストのルートでdocumentだけを描くために使います（「documentだけのプレビュー」）。
+- `builder__catalog`の`guide`に、documentだけのプレビューになるコレクションを載せます。`configuration.collections`の項目にも`previewPath`が出ます。
 
 #### 0.2.0
 

@@ -1,20 +1,23 @@
 import type { MiddlewareHandler } from 'astro';
 
-export const onRequest: MiddlewareHandler = async (_context, next) => {
+export const onRequest: MiddlewareHandler = async (context, next) => {
+  // A signed preview may be any host route; none of them belongs in a search index.
+  const preview = context.url?.searchParams.has('_preview') ?? false;
   const response = await next();
   try {
-    addSecurityHeaders(response.headers);
+    addSecurityHeaders(response.headers, preview);
     return response;
   } catch (error) {
     // Response.redirect() and fetch() responses have immutable headers, so copy them into a new response.
     if (!(error instanceof TypeError)) throw error;
     const copy = new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers });
-    addSecurityHeaders(copy.headers);
+    addSecurityHeaders(copy.headers, preview);
     return copy;
   }
 };
 
-function addSecurityHeaders(headers: Headers) {
+function addSecurityHeaders(headers: Headers, preview: boolean) {
+  if (preview && !headers.has('X-Robots-Tag')) headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (!headers.has('X-Content-Type-Options')) headers.set('X-Content-Type-Options', 'nosniff');
   if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'no-referrer');
   // The admin can embed its own site preview; other sites cannot frame this app.

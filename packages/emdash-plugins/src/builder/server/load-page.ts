@@ -23,7 +23,7 @@ export async function loadPage(identifier: string, input: BuilderOptions = {}, c
   const { entry, error, isPreview } = await getEmDashEntry(options.collection, identifier);
   if (error) throw new Error('Could not load page');
   if (!entry) return null;
-  const validated = validateDocument(entry.data.document, components);
+  const validated = validateDocument(entry.data[options.collections[0]!.field], components);
   if (!validated.success) throw new Error('Stored page JSON is invalid');
   const document = validated.document;
   const title = typeof entry.data.title === 'string' ? entry.data.title : '';

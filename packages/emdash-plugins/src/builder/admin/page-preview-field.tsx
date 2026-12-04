@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getEditorPageId } from './get-editor-page-id.ts';
+import { getEditorEntry } from './get-editor-page-id.ts';
 import { getPagePreview, getPreviewConfiguration } from './get-page-preview.ts';
 import { PagePreviewFrame } from './page-preview-frame.tsx';
 
 type Props = { value: unknown };
 type Configuration = Awaited<ReturnType<typeof getPreviewConfiguration>>;
+
+const collectionNames = (configuration: Configuration) => configuration.collections?.map(item => item.name) ?? [configuration.collection];
 type Load<T> = { status: 'pending' } | { status: 'success'; data: T } | { status: 'error'; message: string };
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'プレビューを読み込めませんでした。';
@@ -17,8 +19,12 @@ export function PagePreviewField(props: Props) {
   const [configuration, setConfiguration] = useState<Load<Configuration>>({ status: 'pending' });
   const [preview, setPreview] = useState<Load<string>>({ status: 'pending' });
   const pathname = typeof window === 'undefined' ? '' : window.location.pathname;
-  const pageId = configuration.status === 'success' ? getEditorPageId(pathname, configuration.data.collection) : null;
-  const previewPath = configuration.status === 'success' ? configuration.data.previewPath : undefined;
+  const settings = configuration.status === 'success' ? configuration.data : null;
+  const entry = settings ? getEditorEntry(pathname, collectionNames(settings)) : null;
+  const pageId = entry?.id ?? null;
+  // The default collection keeps the request and the strict path check it always had.
+  const collection = entry && entry.collection !== settings?.collection ? entry.collection : undefined;
+  const previewPath = settings?.previewPath;
   const valueKey = JSON.stringify(props.value ?? null);
 
   useEffect(() => {
@@ -34,12 +40,12 @@ export function PagePreviewField(props: Props) {
     if (pageId === null) return;
     const controller = new AbortController();
     setPreview({ status: 'pending' });
-    getPagePreview(pageId, controller.signal, previewPath).then(
+    getPagePreview({ id: pageId, collection, previewPath }, controller.signal).then(
       data => setPreview({ status: 'success', data }),
       error => { if (!controller.signal.aborted) setPreview({ status: 'error', message: errorMessage(error) }); },
     );
     return () => controller.abort();
-  }, [pageId, previewPath, valueKey]);
+  }, [pageId, collection, previewPath, valueKey]);
 
   if (configuration.status === 'error') return <p role="alert">{configuration.message}</p>;
   if (configuration.status === 'pending') return <p role="status">プレビューを読み込んでいます…</p>;

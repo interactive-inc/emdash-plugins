@@ -98,7 +98,10 @@ For lists put stagger: ${list(motionTokens.stagger)} on a Stack or Grid. The con
 Never put motion on a Section, on an element that contains a Section, or inside an element that already moves. motion is a literal object, never a $state/$item binding; there are no custom timings, easing, CSS or scripts. At most ${maxMotionElements} elements may move per page: each staggered child and each repeated copy counts, and a list repeats up to its limit (${defaultListItems} when unset).
 Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.`;
 
-/** The MCP guide reflects the host's configured collection and routes. */
+const others = (options: ResolvedOptions) => options.collections.length < 2 ? '' : `
+These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.`;
+
+/** The MCP guide reflects the host's configured collections and routes. */
 export function createPageGuide(options: ResolvedOptions = resolveOptions()): string {
   return `Build pages as a versioned document: {version:1,spec:{root,elements},theme?,data?}.
 Elements are {type,props,children?}. Only the supplied catalog components are allowed.
@@ -108,8 +111,8 @@ A visible condition is a boolean or {"$state":"/data/article/image"}.
 Data sources are named EmDash queries: {posts:{collection:"posts",limit:6}} or {article:{collection:"posts",id:"my-slug"}}.
 All data reads use EmDash public/preview rules. A page preview token does not grant access to unrelated drafts.
 Theme: {accent:"#hex",background:"#hex",foreground:"#hex",font:"sans"|"serif",radius:"none"|"sm"|"lg"}.
-Use ${options.homeSlug} as the home-page slug. Other page slugs form their URL. Save using core content_create/content_update on collection ${options.collection}, with data:{title,description?,document}. Keep _rev for updates and publication.
-Public pages use the prefix ${options.basePath || '/'}; signed previews use ${options.previewPath}.
+Use ${options.homeSlug} as the home-page slug. Other page slugs form their URL. Save using core content_create/content_update on collection ${options.collection}, with data:{title,description?,${options.collections[0]!.field}}. Keep _rev for updates and publication.
+Public pages use the prefix ${options.basePath || '/'}; signed previews use ${options.previewPath}.${others(options)}
 Use the builder validate tool before saving and preview before publishing. Never store executable code, arbitrary CSS, or fetch URLs.
 ${options.motion ? motionGuide : 'Motion is disabled on this site; omit props.motion.'}`;
 }

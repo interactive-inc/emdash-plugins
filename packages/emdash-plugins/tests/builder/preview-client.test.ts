@@ -12,7 +12,8 @@ test('preview client sends the native request header and accepts only the config
   };
   try {
     const signal = new AbortController().signal;
-    assert.deepEqual(await getPreviewConfiguration(signal), { collection: 'landing', previewPath: '/draft/view' });
+    // A host on 0.3 or earlier sends no widths; the frame gets the defaults.
+    assert.deepEqual(await getPreviewConfiguration(signal), { collection: 'landing', previewPath: '/draft/view', previewWidths: { desktop: 1280, mobile: 390 } });
     assert.equal(await getPagePreview('page', signal, '/draft/view'), url);
     for (const invalid of ['https://evil.test/draft/view/page?_preview=x', '//evil.test/draft/view/page?_preview=x', '/draft/view/../../outside?_preview=x', '/preview/page?_preview=x', '/draft/view/page']) {
       url = invalid;
@@ -45,5 +46,13 @@ test('a preview of another collection sends the collection and accepts only a si
     url = '/preview/entry?_preview=signed';
     assert.equal(await getPagePreview({ id: 'entry', previewPath: '/preview' }, signal), url);
     assert.deepEqual(sent, { id: 'entry' });
+  } finally { globalThis.fetch = original; }
+});
+
+test('preview configuration carries the widths the host configured', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ success: true, data: { collection: 'pages', previewPath: '/preview', previewWidths: { desktop: 1440, mobile: 375 } } });
+  try {
+    assert.deepEqual((await getPreviewConfiguration(new AbortController().signal)).previewWidths, { desktop: 1440, mobile: 375 });
   } finally { globalThis.fetch = original; }
 });

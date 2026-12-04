@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pluginId } from '../constants.ts';
+import { previewWidthsSchema } from '../options.ts';
 import { isSitePath } from '../site-path.ts';
 
 const previewResponse = z.object({ success: z.literal(true), data: z.object({ url: z.string() }) });
@@ -8,6 +9,8 @@ const configurationResponse = z.object({ success: z.literal(true), data: z.objec
   collection: collectionName,
   previewPath: z.string().regex(/^(?:\/[a-zA-Z0-9_-]+)+$/),
   collections: z.array(z.object({ name: collectionName, field: z.string(), documentPreviewPath: z.string().optional() })).optional(),
+  // Missing from a host on 0.3 or earlier.
+  previewWidths: previewWidthsSchema,
 }) });
 export type PreviewConfiguration = z.infer<typeof configurationResponse>['data'];
 export type PreviewTarget = { id: string; collection?: string; previewPath?: string };

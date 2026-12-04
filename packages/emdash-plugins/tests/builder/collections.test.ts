@@ -61,6 +61,19 @@ test('options list the default collection first and resolve to the same value ag
   }
 });
 
+test('preview widths default per mode, keep the one a host leaves out, and refuse sizes no screen has', () => {
+  assert.deepEqual(resolveOptions({}).previewWidths, { desktop: 1280, mobile: 390 });
+  assert.deepEqual(resolveOptions({ previewWidths: {} }).previewWidths, { desktop: 1280, mobile: 390 });
+  assert.deepEqual(resolveOptions({ previewWidths: { desktop: 1440 } }).previewWidths, { desktop: 1440, mobile: 390 });
+  for (const input of [{}, { previewWidths: { mobile: 400 } }, { previewWidths: { mobile: 360, desktop: 1024 } }]) {
+    const resolved = resolveOptions(input);
+    assert.equal(JSON.stringify(resolveOptions(resolved)), JSON.stringify(resolved));
+  }
+  for (const previewWidths of [{ desktop: 239 }, { mobile: 3841 }, { desktop: 1280.5 }, { mobile: '390' }, { tablet: 768 }]) {
+    assert.throws(() => resolveOptions({ previewWidths: previewWidths as never }));
+  }
+});
+
 test('every configured collection rejects an invalid document on save, in its own field', async () => {
   const save = plugin.hooks!['content:beforeSave']!.handler;
   for (const [collection, field] of [['pages', 'document'], ['shops', 'document'], ['recipe', 'body_document']] as const) {
@@ -166,7 +179,9 @@ test('a URL pattern that cannot address a draft on the site signs nothing', asyn
 
 test('configuration, catalog, guide and the MCP tool name every collection that holds a document', async () => {
   const configuration = await plugin.routes!.configuration.handler({} as Context);
-  assert.deepEqual(configuration, { collection: 'pages', previewPath: '/preview', collections: resolveOptions(options).collections });
+  assert.deepEqual(configuration, { collection: 'pages', previewPath: '/preview', collections: resolveOptions(options).collections, previewWidths: { desktop: 1280, mobile: 390 } });
+  const custom = await createPlugin({ previewWidths: { mobile: 375 } }).routes!.configuration.handler({} as Context) as { previewWidths: object };
+  assert.deepEqual(custom.previewWidths, { desktop: 1280, mobile: 375 });
   const catalog = await plugin.routes!.catalog.handler({} as Context) as { guide: string; configuration: { collection: string; collections: object[] } };
   assert.equal(catalog.configuration.collection, 'pages');
   assert.deepEqual(catalog.configuration.collections, resolveOptions(options).collections);

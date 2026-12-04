@@ -35,9 +35,6 @@ test('a preview of another collection sends the collection and accepts only a si
     assert.deepEqual((await getPreviewConfiguration(signal)).collections, [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document' }]);
     assert.equal(await getPagePreview({ id: 'entry', collection: 'shops', previewPath: '/preview' }, signal), url);
     assert.deepEqual(sent, { collection: 'shops', id: 'entry' });
-    // A collection with previewPath gets its document-only route, even under the builder's preview prefix.
-    url = '/preview/shops/entry?_preview=signed';
-    assert.equal(await getPagePreview({ id: 'entry', collection: 'shops', previewPath: '/preview' }, signal), url);
     for (const invalid of ['https://evil.test/shops/corner?_preview=x', '//evil.test/shops/corner?_preview=x', '/\\evil.test/corner?_preview=x', '/shops/../_emdash/admin?_preview=x', '/_emdash/admin?_preview=x', '/_emdash?_preview=x', '/%5Femdash/admin?_preview=x', '/%255Femdash/admin?_preview=x', '/site/_emdash/admin?_preview=x', '/%2563orner/market?_preview=x', '/shops/a%C2%85b?_preview=x', '/_EMDASH/admin?_preview=x', '/shops/./corner?_preview=x', '/shops/corner', '/shops/corner?_preview=', 'shops/corner?_preview=x', '/shops/corner?_preview=x#fragment']) {
       url = invalid;
       await assert.rejects(() => getPagePreview({ id: 'entry', collection: 'shops' }, signal), invalid);

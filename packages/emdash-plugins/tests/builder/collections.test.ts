@@ -244,7 +244,7 @@ test('previewPath is refused at startup, with its reason, unless it is a site pa
   }
   // The builder's own preview route reads only the default collection.
   assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/{id}' }] }), /previewPath of collection shops overlaps the builder preview route \/preview\/\{id\}/);
-  assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath: '/draft/shop-{slug}' }] }), /overlaps/);
+  for (const previewPath of ['/draft/shop-{slug}', '/dr%61ft/{id}', '/Draft/{id}']) assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), /overlaps/, previewPath);
   assert.doesNotThrow(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath: '/draft/shops/{slug}' }] }));
   // The default collection is previewed by the builder's route; a host route may still read it as its own default.
   assert.throws(() => createPlugin({ collections: [{ name: 'pages', previewPath: '/pages-preview/{id}' }] }), /previewPath applies only to added collections/);

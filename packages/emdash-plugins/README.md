@@ -208,7 +208,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ```
 
 - `pageResponse()`の1つ目の引数は、slugでもエントリのIDでも構いません（EmDashの`getEmDashEntry()`がどちらでも読みます）。`{id}`のパスならIDが、`{slug}`のパスならslug（slugのない下書きはID）が届きます。
-- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。
+- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。ただし、公開済みで欄が空のエントリは、署名がなくても何も描かずに200を返します（`pageResponse()`は空の欄を`{ page: null, status: 200 }`で返し、署名の有無を区別しないため）。下書きの中身は出ません。
 - 管理画面の枠はスクリプトを実行しません。サイトのレイアウトもJavaScriptなしで読める表示にしてください。
 - サイトのmiddlewareが`/preview/…`を別のURLへ転送している場合は、このパスを転送しないようにしてください。
 

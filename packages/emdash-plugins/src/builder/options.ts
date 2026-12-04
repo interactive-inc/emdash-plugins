@@ -37,9 +37,13 @@ export function resolveOptions(options: BuilderOptions = {}): ResolvedOptions {
   if (result.basePath === result.previewPath || result.basePath.startsWith(`${result.previewPath}/`)) throw new Error('Page and preview routes overlap');
   const names = result.collections.map(item => item.name);
   if (new Set(names).size !== names.length) throw new Error('Each collection may be listed only once');
+  // Compared as the router may see them: decoded, and in either case.
+  const routed = (path: string) => decodeURIComponent(path).toLowerCase();
+  const builderPreview = `${routed(result.previewPath)}/`;
   for (const item of result.collections) {
     // The builder's own preview route draws only the default collection, so it cannot serve another one.
-    if (item.previewPath?.startsWith(`${result.previewPath}/`) && !item.previewPath.slice(result.previewPath.length + 1).includes('/')) throw new Error(`previewPath of collection ${item.name} overlaps the builder preview route ${result.previewPath}/{id}`);
+    const path = item.previewPath && routed(item.previewPath);
+    if (path?.startsWith(builderPreview) && !path.slice(builderPreview.length).includes('/')) throw new Error(`previewPath of collection ${item.name} overlaps the builder preview route ${result.previewPath}/{id}`);
   }
   const primary = result.collections.find(item => item.name === result.collection) ?? { name: result.collection, field: 'document' } satisfies DocumentCollection;
   return { ...result, collections: [primary, ...result.collections.filter(item => item !== primary)] };

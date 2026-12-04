@@ -9,7 +9,7 @@ const configurationResponse = z.object({ success: z.literal(true), data: z.objec
   collection: collectionName,
   previewPath: z.string().regex(/^(?:\/[a-zA-Z0-9_-]+)+$/),
   collections: z.array(z.object({ name: collectionName, field: z.string(), documentPreviewPath: z.string().optional() })).optional(),
-  // Missing from a host on 0.3 or earlier.
+  // The defaults apply when the response has no widths.
   previewWidths: previewWidthsSchema,
 }) });
 export type PreviewConfiguration = z.infer<typeof configurationResponse>['data'];

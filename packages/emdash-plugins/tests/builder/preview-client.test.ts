@@ -12,7 +12,7 @@ test('preview client sends the native request header and accepts only the config
   };
   try {
     const signal = new AbortController().signal;
-    // A host on 0.3 or earlier sends no widths; the frame gets the defaults.
+    // A response without widths gives the frame the defaults.
     assert.deepEqual(await getPreviewConfiguration(signal), { collection: 'landing', previewPath: '/draft/view', previewWidths: { desktop: 1280, mobile: 390 } });
     assert.equal(await getPagePreview('page', signal, '/draft/view'), url);
     for (const invalid of ['https://evil.test/draft/view/page?_preview=x', '//evil.test/draft/view/page?_preview=x', '/draft/view/../../outside?_preview=x', '/preview/page?_preview=x', '/draft/view/page']) {

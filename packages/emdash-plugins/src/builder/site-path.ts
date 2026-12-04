@@ -1,11 +1,14 @@
 /**
- * A path of this site that a signed preview may point to, written as the router will read it:
- * plain segments only, so no URL parser or router can turn it into another origin or an EmDash route.
+ * A path of this site that a signed preview may point to. Every segment must mean the same thing to
+ * a URL parser and to the router, which decodes more than once: after one decoding nothing is left
+ * to decode, and no segment is a separator, a dot segment or EmDash's own prefix (wherever the site is mounted).
  */
 export function isSitePath(path: string): boolean {
   if (!/^(?:\/[A-Za-z0-9._~!*'()%-]+)+$/.test(path)) return false;
-  let decoded: string;
-  try { decoded = decodeURIComponent(path).toLowerCase(); } catch { return false; }
-  if (decoded === '/_emdash' || decoded.startsWith('/_emdash/')) return false;
-  return path.split('/').every(segment => segment !== '.' && segment !== '..');
+  return path.slice(1).split('/').every(segment => {
+    let decoded: string;
+    try { decoded = decodeURIComponent(segment); } catch { return false; }
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what must not pass
+    return !/[%/\\\u0000-\u001f\u007f]/.test(decoded) && decoded !== '.' && decoded !== '..' && decoded.toLowerCase() !== '_emdash';
+  });
 }

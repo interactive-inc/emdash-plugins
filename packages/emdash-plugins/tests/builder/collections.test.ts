@@ -146,17 +146,16 @@ test('a URL pattern that cannot address a draft on the site signs nothing', asyn
     patterns.shops = pattern;
     await assert.rejects(() => preview(context({ collection: 'shops', id: 'entry-id' })), /URL pattern/, String(pattern));
   }
-  // A slug cannot leave the pattern's path or add a query.
+  // A slug cannot leave the pattern's path, add a query, or hide a path behind another round of decoding.
   patterns.shops = '/shops/{slug}';
-  await preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug: '../../_emdash/admin?x=1#y' })));
-  assert.equal(sign.mock.calls.at(-1)!.arguments[0].pathPattern, '/shops/..%2F..%2F_emdash%2Fadmin%3Fx%3D1%23y');
-  assert.equal(sign.mock.callCount(), 1);
-  for (const slug of ['..', '.']) await assert.rejects(() => preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /URL pattern/);
+  for (const slug of ['..', '.', '../../_emdash/admin?x=1#y', 'a/b', 'a\\b', '%2e%2e', '%255femdash', '_emdash', '_EmDash', 'a\nb']) await assert.rejects(() => preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug }))), /URL pattern/);
   // A signer that returns anything but the checked path is not trusted.
   sign.mock.mockImplementationOnce(async () => '//evil.test/?_preview=signed');
   await assert.rejects(() => preview(context({ collection: 'shops', id: 'entry-id' })), /URL pattern/);
   sign.mock.resetCalls();
-  await preview(context({ collection: 'shops', id: 'x' }));
+  // Ordinary slugs pass, including ones that need encoding.
+  await preview(context({ collection: 'shops', id: 'x' }, 50, async () => ({ id: 'entry-id', slug: '角の店 (本店)' })));
+  assert.equal(sign.mock.calls.at(-1)!.arguments[0].pathPattern, `/shops/${encodeURIComponent('角の店 (本店)')}`);
   // Without schema access the pattern is unknown, so nothing is signed either.
   const withoutSchema = { ...context({ collection: 'shops', id: 'entry-id' }), schema: undefined } as unknown as Context;
   await assert.rejects(() => preview(withoutSchema), /URL pattern/);
@@ -205,4 +204,10 @@ test('an added collection may leave its document empty, while the default collec
     assert.equal((await publish({ collection: 'pages', content } as never, {} as never))?.cancel, true);
   }
   await assert.rejects(() => save({ collection: 'pages', isNew: false, content: { document: null } } as never, {} as never), /Page JSON is invalid/);
+  // EmDash publishes the stored entry: empty fields are left out of data, and id, type and status sit beside it.
+  const typed = createPlugin({ collections: [{ name: 'shops', field: 'type' }] }).hooks!['content:beforePublish']!.handler;
+  const stored = { id: 'entry-id', type: 'shops', slug: 'corner-shop', status: 'draft' };
+  assert.equal(await typed({ collection: 'shops', content: { ...stored, data: { title: 'Corner' } } } as never, {} as never), undefined);
+  assert.equal((await typed({ collection: 'shops', content: { ...stored, data: { title: 'Corner', type: {} } } } as never, {} as never))?.cancel, true);
+  assert.equal((await publish({ collection: 'pages', content: { ...stored, type: 'pages', data: { title: 'Page' } } } as never, {} as never))?.cancel, true);
 });

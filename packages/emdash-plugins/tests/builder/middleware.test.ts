@@ -46,6 +46,10 @@ test('a signed preview of any route is kept out of search indexes; other request
   // A host header that allows indexing is kept, and the preview is still not indexed.
   const allowed = await onRequest(preview, async () => new Response('draft', { headers: { 'X-Robots-Tag': 'index, follow' } }));
   assert.equal(allowed.headers.get('X-Robots-Tag'), 'index, follow, noindex, nofollow');
+  for (const value of ['max-image-preview: none', 'googlebot: noindex', 'indexifembedded']) {
+    const scoped = await onRequest(preview, async () => new Response('draft', { headers: { 'X-Robots-Tag': value } }));
+    assert.equal(scoped.headers.get('X-Robots-Tag'), `${value}, noindex, nofollow`);
+  }
   const published = await onRequest({ url: new URL('https://example.test/shops/corner') }, async () => new Response('page'));
   assert.equal(published.headers.get('X-Robots-Tag'), null);
 });

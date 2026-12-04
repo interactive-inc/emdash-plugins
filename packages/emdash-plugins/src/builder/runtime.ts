@@ -62,8 +62,11 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
         handler: async event => {
           const field = fields.get(event.collection);
           if (field === undefined) return;
-          const data: unknown = event.content.data;
-          const document = data && typeof data === 'object' && field in data ? (data as Record<string, unknown>)[field] : event.content[field];
+          const { content } = event;
+          const data = content.data && typeof content.data === 'object' && !Array.isArray(content.data) ? content.data as Record<string, unknown> : null;
+          // EmDash passes the stored entry: its fields sit in data, empty ones left out, next to id, type and status.
+          const isEntry = data !== null && typeof content.id === 'string';
+          const document = data && Object.hasOwn(data, field) ? data[field] : isEntry ? undefined : content[field];
           if (document == null && event.collection !== options.collection) return;
           const result = validate(document);
           if (!result.success) return { cancel: true, reason: `Invalid page JSON: ${result.errors.join('; ')}` };

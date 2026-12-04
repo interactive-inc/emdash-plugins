@@ -94,7 +94,7 @@ export function PagePreviewFrame({ url, widths = defaultWidths }: Props) {
           type="button"
           aria-pressed={mode === value}
           onClick={() => setMode(value)}
-          style={{ padding: '4px 12px', border: '1px solid var(--color-kumo-line, #d1d5db)', borderRadius: 6, cursor: 'pointer', font: 'inherit', ...(mode === value ? { background: '#111827', color: '#fff' } : { background: '#fff', color: 'inherit' }) }}
+          style={{ padding: '4px 12px', border: '1px solid var(--color-kumo-line, #d1d5db)', borderRadius: 6, cursor: 'pointer', font: 'inherit', ...(mode === value ? { background: '#111827', color: '#fff' } : { background: 'transparent', color: 'inherit' }) }}
         >{label}</button>)}
       </div>
       <a href={url} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto' }}>新しいタブで開く</a>

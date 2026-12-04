@@ -35,7 +35,7 @@ EmDash管理画面のPluginsでBuilderのMCPツールを有効にします。プ
 1. `builder__catalog`: 使用できる部品とJSON仕様を読む。
 2. `builder__validate`: ページJSONを検証する。
 3. `content_create`: `collection: "pages"`に下書きを作る。
-4. `builder__preview`: 保存したページIDからプレビューURLを発行する。
+4. `builder__preview`: 保存したページIDからプレビューURLを発行する。`collections`で足したコレクションのエントリは`collection`も渡す。
 5. `content_get`で最新の`_rev`を取得し、`content_publish`で公開する。
 6. 変更時も`content_get` → `content_update` → プレビュー → `content_publish`の順で操作する。
 

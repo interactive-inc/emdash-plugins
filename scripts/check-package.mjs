@@ -377,6 +377,31 @@ Astro.response.status = status;
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ collection: 'posts', id: 'bound-motion' }),
   });
   assert.ok(unconfigured.status >= 400 && !(await unconfigured.text()).includes('_preview='), 'An unconfigured collection must not receive a signed URL');
+  // The MCP tool takes the same collection, and a role below Contributor gets no link through it either.
+  const callPreviewTool = async (token, args) => {
+    const response = await fetch(new URL('/_emdash/api/mcp', developmentOrigin), {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'builder__preview', arguments: args } }),
+    });
+    const text = await response.text();
+    const line = text.split('\n').find(value => value.startsWith('data: '));
+    return { text, result: (line ? JSON.parse(line.slice(6)) : JSON.parse(text)).result };
+  };
+  const enabled = await fetch(new URL('/_emdash/api/admin/plugins/builder/mcp', developmentOrigin), {
+    method: 'PUT', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json', 'X-EmDash-Request': '1' }, body: JSON.stringify({ enabled: true }),
+  });
+  assert.ok(enabled.ok, 'The builder MCP tools must be enabled for this check');
+  const tokenFor = role => roleTokens.find(item => item.role === role).token;
+  const toolPreview = await callPreviewTool(tokenFor(50), { collection: 'producer', id: producer.item.id });
+  assert.notEqual(toolPreview.result?.isError, true, `builder__preview must accept a configured collection: ${toolPreview.text.slice(0, 300)}`);
+  const toolUrl = JSON.parse(toolPreview.result.content.find(block => block.type === 'text').text).url;
+  assert.ok(toolUrl.startsWith('/producers/ama-farm?_preview='));
+  await checkPage(developmentOrigin, toolUrl, 200, 'PRODUCER HEADER Ama Farm');
+  for (const [role, args] of [[10, { collection: 'producer', id: producer.item.id }], [50, { collection: 'posts', id: producer.item.id }]]) {
+    const denied = await callPreviewTool(tokenFor(role), args);
+    assert.ok(denied.result?.isError !== false && !denied.text.includes('_preview='), 'builder__preview must not sign this request');
+    assert.ok(!denied.result || denied.result.isError === true, 'builder__preview must report the refusal as an error');
+  }
   await stopDevelopment();
   await run(process.execPath, [astroCli, 'build']);
   productionServer = spawn(process.execPath, ['dist/server/entry.mjs'], { cwd: fixture, env: { ...environment, HOST: '127.0.0.1', PORT: String(productionPort) }, stdio: ['ignore', 'pipe', 'pipe'] });

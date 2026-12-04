@@ -105,7 +105,7 @@ const singleDocument = { version: 1, data: { article: { collection: 'posts', id:
 test('single-entry bindings preserve the canonical ID and project only the displayed fields', async () => {
   getEntry.mock.mockImplementation(async (collection, identifier) => {
     if (collection === 'posts') return { entry: { id: identifier, data: { id: 'spoofed', title: 'Bound title', secret: 'UNRENDERED' } }, error: null, isPreview: false };
-    return { entry: { ...entry, data: { document: singleDocument, title: 123, description: false } }, error: null, isPreview: true };
+    return { entry: { ...entry, data: { id: 'entry-id', document: singleDocument, title: 123, description: false } }, error: null, isPreview: true };
   });
   const loaded = await loadPage('entry-id');
   assert.ok(loaded);
@@ -178,4 +178,33 @@ test('documentPreview draws only a signed entry of its collection, and always an
   assert.deepEqual(await answer({ entry: null, error: new Error('down'), isPreview: false }), { page: null, status: 503 });
   assert.deepEqual(await answer({ entry: null, error: null, isPreview: false }, undefined), { page: null, status: 404 });
   assert.deepEqual(getEntry.mock.calls.at(-1)!.arguments, ['shops', '']);
+});
+
+test('a preview read that found another row by slug counts only if the token was issued for that row', async () => {
+  // EmDash may answer a read by A's ID with B, whose slug is A's ID, and still call it A's preview.
+  const row = (id: string, slug: string, text: string) => ({ id: slug, data: { id, slug, title: text, document: { version: 1, spec: { root: 't', elements: { t: { type: 'Heading', props: { text } } } } } } });
+  const b = row('B', 'A', 'B DRAFT');
+  getEntry.mock.mockImplementation(async (_collection, identifier) => identifier === 'A'
+    ? { entry: b, error: null, isPreview: true }
+    // Read by B's own ID, A's token no longer counts, so B's draft is not served.
+    : { entry: null, error: null, isPreview: true });
+  assert.equal(await loadPage('A'), null);
+  assert.deepEqual(getEntry.mock.calls.map(call => call.arguments), [['pages', 'A'], ['pages', 'B']]);
+  // B's own token at B's slug URL still previews B, after the same second read.
+  getEntry.mock.resetCalls();
+  getEntry.mock.mockImplementation(async () => ({ entry: b, error: null, isPreview: true }));
+  const own = await loadPage('A');
+  assert.equal(own?.isPreview, true);
+  assert.equal(own?.title, 'B DRAFT');
+  assert.deepEqual(getEntry.mock.calls.map(call => call.arguments), [['pages', 'A'], ['pages', 'B']]);
+  // If a third row answers to B's ID as its slug, nothing is shown rather than the wrong draft.
+  getEntry.mock.mockImplementation(async (_collection, identifier) => ({ entry: identifier === 'A' ? b : row('C', 'B', 'C DRAFT'), error: null, isPreview: true }));
+  assert.equal(await loadPage('A'), null);
+  // Reads by the row's own ID, and reads that are not previews, take one read as before.
+  getEntry.mock.resetCalls();
+  getEntry.mock.mockImplementation(async () => ({ entry: b, error: null, isPreview: false }));
+  assert.equal((await loadPage('A'))?.isPreview, false);
+  getEntry.mock.mockImplementation(async () => ({ entry: b, error: null, isPreview: true }));
+  assert.equal((await loadPage('B'))?.isPreview, true);
+  assert.equal(getEntry.mock.callCount(), 2);
 });

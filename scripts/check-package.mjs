@@ -359,6 +359,15 @@ const page = await documentPreview(Astro.response, Astro.params.id, ${JSON.strin
   await checkPage(developmentOrigin, `/draft/view/${draft.item.id}`, 404);
   const customPreviewPage = await checkPage(developmentOrigin, customPreview.url, 200, 'CUSTOM REGISTERED COMPONENT');
   assert.match(customPreviewPage.response.headers.get('cache-control'), /no-store/);
+  // A writer may give another entry this draft's ID as its slug. EmDash may then read that entry for this ID
+  // and still count this draft's token; the builder must not show the other draft for it.
+  const noticeDocument = text => ({ version: 1, spec: { root: 'notice', elements: { notice: { type: 'Notice', props: { text } } } } });
+  const impostor = await jsonRequest(developmentOrigin, '/_emdash/api/content/landing', customSetup.token, { slug: draft.item.id, data: { title: 'Impostor', document: noticeDocument('IMPOSTOR DRAFT') } });
+  const collided = await fetch(new URL(customPreview.url, developmentOrigin));
+  assert.ok(!(await collided.text()).includes('IMPOSTOR DRAFT'), 'A preview link must not show the draft of an entry whose slug is its ID');
+  assert.ok([200, 404].includes(collided.status), `Unexpected status ${collided.status} for a preview link whose ID is another entry's slug`);
+  const impostorPreview = await jsonRequest(developmentOrigin, '/_emdash/api/plugins/builder/preview', customSetup.token, { id: impostor.item.id });
+  await checkPage(developmentOrigin, impostorPreview.url, 200, 'IMPOSTOR DRAFT');
   // The save hook must use the extended catalog on the configured collection.
   const invalidCustom = await fetch(new URL('/_emdash/api/content/landing', developmentOrigin), {
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: 'invalid-custom', data: { title: 'Invalid', document: { version: 1, spec: { root: 'notice', elements: { notice: { type: 'Notice', props: { text: 123 } } } } } } }),
@@ -478,7 +487,10 @@ const page = await documentPreview(Astro.response, Astro.params.id, ${JSON.strin
   assert.match(productionCustom.html, movingCallout);
   assert.match((await islandScripts(productionOrigin, productionCustom.html)).code, /"data-custom"/, 'With motion, host components render inside the island bundle');
   await checkPage(productionOrigin, '/site/draft', 404);
-  await checkPage(productionOrigin, customPreview.url, 200, 'CUSTOM REGISTERED COMPONENT');
+  const productionCollided = await fetch(new URL(customPreview.url, productionOrigin));
+  assert.ok(!(await productionCollided.text()).includes('IMPOSTOR DRAFT'), 'In production too, a preview link must not show the draft of an entry whose slug is its ID');
+  assert.ok([200, 404].includes(productionCollided.status), `Unexpected production status ${productionCollided.status} for a preview link whose ID is another entry's slug`);
+  await checkPage(productionOrigin, impostorPreview.url, 200, 'IMPOSTOR DRAFT');
   await checkPage(productionOrigin, '/existing', 200, 'Existing host route');
   console.log('PASS: custom component, collection, home slug, public and preview paths work in an independently installed dev and production host');
   console.log('PASS: a second collection validates its document field and previews drafts on its own host route');

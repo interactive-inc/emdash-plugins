@@ -94,12 +94,12 @@ export function PagePreviewFrame({ url, widths = defaultWidths }: Props) {
           type="button"
           aria-pressed={mode === value}
           onClick={() => setMode(value)}
-          style={{ padding: '4px 12px', border: '1px solid var(--color-kumo-line, #d1d5db)', borderRadius: 6, cursor: 'pointer', font: 'inherit', ...(mode === value ? { background: '#111827', color: '#fff' } : { background: 'transparent', color: 'inherit' }) }}
+          style={{ padding: '4px 12px', border: '1px solid', borderColor: mode === value ? 'currentColor' : 'var(--color-kumo-line, #d1d5db)', borderRadius: 6, cursor: 'pointer', font: 'inherit', fontWeight: mode === value ? 600 : 400, background: 'transparent', color: 'inherit', opacity: mode === value ? 1 : 0.7 }}
         >{label}</button>)}
       </div>
-      <a href={url} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto' }}>新しいタブで開く</a>
+      <a href={url} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 'auto', fontSize: '0.875em', textDecoration: 'underline' }}>新しいタブで開く</a>
     </div>
-    <div ref={box} style={{ overflow: 'hidden', height: documentHeight === null ? initialHeight : layout.height, border: '1px solid var(--color-kumo-line, #d1d5db)', borderRadius: 8, background: '#f3f4f6' }}>
+    <div ref={box} style={{ boxSizing: 'content-box', overflow: 'hidden', height: documentHeight === null ? initialHeight : layout.height, border: '1px solid var(--color-kumo-line, #d1d5db)', borderRadius: 8, background: '#f3f4f6' }}>
       <iframe
         ref={frame}
         title="ページの下書きプレビュー"

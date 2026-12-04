@@ -4,7 +4,10 @@ import components from 'virtual:emdash-plugins/builder/extensions';
 import PageShell from 'virtual:emdash-plugins/builder/page-shell';
 import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
 const slug = Astro.params.slug || options.homeSlug;
-const { page, status } = await pageResponse(slug, options, components);
+const result = await pageResponse(slug, options, components);
+// These routes only draw documents; a stored entry without one cannot be shown.
+const { page } = result;
+const status = !page && result.status === 200 ? 503 : result.status;
 Astro.response.status = status;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---

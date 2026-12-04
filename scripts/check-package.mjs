@@ -303,7 +303,7 @@ Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   // A second collection keeps its own fields and route; only its document field belongs to the builder.
   seed.collections.push({ slug: 'producer', label: 'Producers', labelSingular: 'Producer', supports: ['drafts', 'revisions', 'preview'], urlPattern: '/producers/{slug}', fields: [
     { slug: 'title', label: 'Name', type: 'string', required: true },
-    { slug: 'body', label: 'ページプレビュー', type: 'json', widget: 'builder:page-preview', required: true },
+    { slug: 'body', label: 'ページプレビュー', type: 'json', widget: 'builder:page-preview' },
   ] });
   await mkdir(join(fixture, 'src/pages/producers'), { recursive: true });
   await writeFile(join(fixture, 'src/pages/producers/[slug].astro'), `---
@@ -377,6 +377,15 @@ Astro.response.status = status;
     method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ collection: 'posts', id: 'bound-motion' }),
   });
   assert.ok(unconfigured.status >= 400 && !(await unconfigured.text()).includes('_preview='), 'An unconfigured collection must not receive a signed URL');
+  // An entry of the second collection may exist without a document; its page shows the rest.
+  const bare = await fetch(new URL('/_emdash/api/content/producer', developmentOrigin), {
+    method: 'POST', headers: { Authorization: `Bearer ${customSetup.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: 'bare-farm', data: { title: 'Bare Farm' } }),
+  });
+  assert.ok(bare.ok, 'A second-collection entry without a document must be saved');
+  const bareEntry = (await bare.json()).data;
+  await publishEntry(developmentOrigin, 'producer', bareEntry.item.id, customSetup.token);
+  const barePage = await checkPage(developmentOrigin, '/producers/bare-farm', 200, 'PRODUCER HEADER');
+  assert.doesNotMatch(barePage.html, /class="site/, 'An entry without a document draws no page body');
   // The MCP tool takes the same collection, and a role below Contributor gets no link through it either.
   const callPreviewTool = async (token, args) => {
     const response = await fetch(new URL('/_emdash/api/mcp', developmentOrigin), {

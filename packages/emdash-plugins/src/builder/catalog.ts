@@ -99,7 +99,7 @@ Never put motion on a Section, on an element that contains a Section, or inside 
 Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.`;
 
 const others = (options: ResolvedOptions) => options.collections.length < 2 ? '' : `
-These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.`;
+These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. There the document is optional: an entry may exist without one. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.`;
 
 /** The MCP guide reflects the host's configured collections and routes. */
 export function createPageGuide(options: ResolvedOptions = resolveOptions()): string {

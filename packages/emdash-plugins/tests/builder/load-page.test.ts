@@ -143,3 +143,12 @@ test('the default collection reads its document from the configured field', asyn
   assert.equal(response.status, 200);
   assert.deepEqual(getEntry.mock.calls[0]!.arguments, ['pages', 'home']);
 });
+
+test('a visible entry without a document is a 200 with no page, and still an error for loadPage', async () => {
+  for (const data of [{ title: 'Ama Farm' }, { title: 'Ama Farm', document: null }]) {
+    getEntry.mock.mockImplementation(async () => ({ entry: { id: 'e1', data }, error: null, isPreview: false }));
+    assert.deepEqual(await pageResponse('ama-farm', { collection: 'producer' }), { page: null, status: 200 });
+    await assert.rejects(() => loadPage('ama-farm', { collection: 'producer' }), /invalid/);
+  }
+  assert.equal(getCollection.mock.callCount(), 0);
+});

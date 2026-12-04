@@ -17,13 +17,25 @@ export type LoadedPage = {
   isPreview: boolean;
 };
 
-/** All reads go through EmDash's published-entry and scoped preview checks. */
+/** The entry is visible but its document field is empty, as an added collection allows. */
+export const emptyDocument = Symbol('emptyDocument');
+
+/** A page always has a document; an entry without one is an error here. */
 export async function loadPage(identifier: string, input: BuilderOptions = {}, components: ComponentExtensions = {}): Promise<LoadedPage | null> {
+  const page = await readPage(identifier, input, components);
+  if (page === emptyDocument) throw new Error('Stored page JSON is invalid');
+  return page;
+}
+
+/** All reads go through EmDash's published-entry and scoped preview checks. */
+export async function readPage(identifier: string, input: BuilderOptions = {}, components: ComponentExtensions = {}): Promise<LoadedPage | typeof emptyDocument | null> {
   const options = resolveOptions(input);
   const { entry, error, isPreview } = await getEmDashEntry(options.collection, identifier);
   if (error) throw new Error('Could not load page');
   if (!entry) return null;
-  const validated = validateDocument(entry.data[options.collections[0]!.field], components);
+  const stored = entry.data[options.collections[0]!.field];
+  if (stored == null) return emptyDocument;
+  const validated = validateDocument(stored, components);
   if (!validated.success) throw new Error('Stored page JSON is invalid');
   const document = validated.document;
   const title = typeof entry.data.title === 'string' ? entry.data.title : '';

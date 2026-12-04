@@ -49,6 +49,8 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
           const field = fields.get(event.collection);
           if (field === undefined) return;
           if (!event.isNew && !Object.hasOwn(event.content, field)) return;
+          // An added collection's entry may have no page body yet; the default collection is nothing without one.
+          if (event.content[field] == null && event.collection !== options.collection) return;
           const result = validate(event.content[field]);
           if (!result.success) throw new ContentSaveRejectedError(`Page JSON is invalid: ${result.errors.join('; ')}`);
           return { ...event.content, [field]: result.document };
@@ -61,6 +63,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
           if (field === undefined) return;
           const data: unknown = event.content.data;
           const document = data && typeof data === 'object' && field in data ? (data as Record<string, unknown>)[field] : event.content[field];
+          if (document == null && event.collection !== options.collection) return;
           const result = validate(document);
           if (!result.success) return { cancel: true, reason: `Invalid page JSON: ${result.errors.join('; ')}` };
         },

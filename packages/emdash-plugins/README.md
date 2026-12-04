@@ -124,7 +124,7 @@ const builder = {
 
 - `collection`（既定`pages`）は今までどおりです。`basePath`・`homeSlug`・`previewPath`のルートが描くのは、このコレクションだけです。`collections`を書かない設定は、動きが変わりません。
 - `collections`に書いたコレクションでは、その欄の保存前と公開前に、固定ページと同じ検証を行います。ほかの欄には触れません。欄を含まない部分更新は通します。
-- 固定ページと同じく、ページJSONは必須です。欄が空（未設定・`null`）のエントリは、新規作成・欄を含む更新・公開を断ります。既存のエントリがあるコレクションを足すときは、先に各エントリへページJSONを保存してください。
+- 足したコレクションでは、欄が空（未設定・`null`）のエントリも保存・公開できます。管理画面で名前などの欄だけを入れて作り、あとからチャットで本文を足せます。空でない値は、必ずページJSONとして検証します。`collection`のコレクションは今までどおりページJSONが必須です。
 - `collection`のコレクションは書かなくても対象です。欄の名前を`document`以外にしたいときだけ、`{ name: 'pages', field: 'layout' }`のように書きます。同じコレクションは1回だけ書けます。
 - 欄はEmDashのスキーマで`json`型にし、`widget`に`builder:page-preview`を指定します。その編集画面でJSONの入力欄の代わりにプレビューが出ます。新規作成の画面（`/new`）では、保存後に開くよう案内する文を表示します。
 - MCPの`builder__catalog`の`guide`と`configuration.collections`に、対象のコレクションと欄の名前がすべて出ます。保存はEmDash標準の`content_create`・`content_update`を、そのコレクションに対して使います。
@@ -146,7 +146,7 @@ Astro.response.status = status;
 {page && <SiteRenderer view={page.view} components={components} />}
 ```
 
-`pageResponse()`は公開済みのエントリを返し、署名付きのプレビューURLで開かれたときだけ、そのエントリの下書きを返します（`page.isPreview`）。ホストが`getEmDashEntry()`で読む場合も同じ規則です。
+`pageResponse()`は公開済みのエントリを返し、署名付きのプレビューURLで開かれたときだけ、そのエントリの下書きを返します（`page.isPreview`）。エントリはあるが欄が空のときは`{ page: null, status: 200 }`を返すので、上の例は本文なしでそのまま表示します。エントリがなければ`status`は404です。ホストが`getEmDashEntry()`で読む場合も同じ規則です。
 
 #### プレビューのURLの決まり方
 
@@ -262,7 +262,7 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 
 互換のある追加です。既存の設定（`collection`だけ、または省略）は、そのまま同じ動きをします。
 
-- `collections`で、固定ページ以外のコレクションの欄にもページJSONを持たせられるようにしました。保存前・公開前の検証、管理画面のプレビュー（`builder:page-preview`）、MCPの`builder__preview`（`collection`を指定）が対象です。
+- `collections`で、固定ページ以外のコレクションの欄にもページJSONを持たせられるようにしました。足したコレクションの欄は空でも保存・公開でき、`pageResponse()`は本文なしを`{ page: null, status: 200 }`で返します。保存前・公開前の検証、管理画面のプレビュー（`builder:page-preview`）、MCPの`builder__preview`（`collection`を指定）が対象です。
 - 足したコレクションのプレビューは、コレクションのURL patternから決まるサイトのURLで描きます。URL patternを読むため、プラグインの宣言に`schema:read`を足しました。
 - `builder__catalog`の`guide`と`configuration.collections`に、対象のコレクションをすべて載せます。プラグインの`configuration`ルートも`collections`を返します。
 - `_preview`付きの要求への応答に`X-Robots-Tag: noindex, nofollow`を付けます。

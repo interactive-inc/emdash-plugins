@@ -61,7 +61,7 @@ test('every configured collection rejects an invalid document on save, in its ow
   for (const [collection, field] of [['pages', 'document'], ['producer', 'document'], ['recipe', 'body_document']] as const) {
     const saved = await save({ collection, isNew: true, content: { name: 'Ama', [field]: document } } as never, {} as never);
     assert.deepEqual(saved, { name: 'Ama', [field]: document });
-    for (const [reason, invalid] of Object.entries({ ...invalidDocuments, missing: undefined })) {
+    for (const [reason, invalid] of Object.entries(invalidDocuments)) {
       await assert.rejects(() => save({ collection, isNew: true, content: { [field]: invalid } } as never, {} as never), /Page JSON is invalid/, `${collection}: ${reason}`);
       await assert.rejects(() => save({ collection, isNew: false, content: { [field]: invalid } } as never, {} as never), /Page JSON is invalid/, `${collection}: ${reason}`);
     }
@@ -79,7 +79,7 @@ test('every configured collection cancels publication of an invalid document, in
     for (const content of [{ [field]: document }, { data: { [field]: document } }]) {
       assert.equal(await publish({ collection, content } as never, {} as never), undefined);
     }
-    for (const invalid of [...Object.values(invalidDocuments), undefined]) {
+    for (const invalid of Object.values(invalidDocuments)) {
       for (const content of [{ [field]: invalid }, { data: { [field]: invalid } }]) {
         const rejected = await publish({ collection, content } as never, {} as never);
         assert.equal(rejected?.cancel, true, collection);
@@ -168,4 +168,27 @@ test('configuration, catalog, guide and the MCP tool name every collection that 
   // One collection: the guide reads as it did before other collections existed.
   assert.doesNotMatch(createPageGuide(resolveOptions({ collection: 'landing' })), /These collections also hold/);
   assert.ok(plugin.capabilities!.includes('schema:read'));
+});
+
+test('an added collection may leave its document empty, while the default collection must have one', async () => {
+  const save = plugin.hooks!['content:beforeSave']!.handler;
+  const publish = plugin.hooks!['content:beforePublish']!.handler;
+  for (const [collection, field] of [['producer', 'document'], ['recipe', 'body_document']] as const) {
+    for (const content of [{ name: 'Ama' }, { name: 'Ama', [field]: null }, { name: 'Ama', [field]: undefined }]) {
+      assert.equal(await save({ collection, isNew: true, content } as never, {} as never), undefined);
+      assert.equal(await save({ collection, isNew: false, content } as never, {} as never), undefined);
+      assert.equal(await publish({ collection, content } as never, {} as never), undefined);
+      assert.equal(await publish({ collection, content: { data: content } } as never, {} as never), undefined);
+    }
+    // Only nothing is empty: any other value must be a valid document.
+    for (const invalid of [{}, '', 0, false, []]) {
+      await assert.rejects(() => save({ collection, isNew: true, content: { [field]: invalid } } as never, {} as never), /Page JSON is invalid/);
+      assert.equal((await publish({ collection, content: { [field]: invalid } } as never, {} as never))?.cancel, true);
+    }
+  }
+  for (const content of [{ title: 'Page' }, { title: 'Page', document: null }]) {
+    await assert.rejects(() => save({ collection: 'pages', isNew: true, content } as never, {} as never), /Page JSON is invalid/);
+    assert.equal((await publish({ collection: 'pages', content } as never, {} as never))?.cancel, true);
+  }
+  await assert.rejects(() => save({ collection: 'pages', isNew: false, content: { document: null } } as never, {} as never), /Page JSON is invalid/);
 });

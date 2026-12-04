@@ -36,13 +36,13 @@ test('a mutable response is returned as is, keeping headers it already sets', as
 });
 
 test('a signed preview of any route is kept out of search indexes; other requests are untouched', async () => {
-  const preview = { url: new URL('https://example.test/producers/ama?_preview=token') };
+  const preview = { url: new URL('https://example.test/shops/corner?_preview=token') };
   const response = await onRequest(preview, async () => new Response('draft'));
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
-  const redirected = await onRequest(preview, async () => Response.redirect('https://example.test/producers/ama', 302));
+  const redirected = await onRequest(preview, async () => Response.redirect('https://example.test/shops/corner', 302));
   assert.equal(redirected.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   const own = await onRequest(preview, async () => new Response('draft', { headers: { 'X-Robots-Tag': 'none' } }));
   assert.equal(own.headers.get('X-Robots-Tag'), 'none');
-  const published = await onRequest({ url: new URL('https://example.test/producers/ama') }, async () => new Response('page'));
+  const published = await onRequest({ url: new URL('https://example.test/shops/corner') }, async () => new Response('page'));
   assert.equal(published.headers.get('X-Robots-Tag'), null);
 });

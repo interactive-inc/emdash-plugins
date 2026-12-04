@@ -109,14 +109,14 @@ const builder = {
 
 ### 複数のコレクション
 
-固定ページ以外のコレクション（例: 生産者`producer`）のjsonの欄にも、ページJSONを持たせられます。`collections`にコレクション名と欄の名前を書きます。
+固定ページ以外のコレクション（例: 店舗`shops`）のjsonの欄にも、ページJSONを持たせられます。`collections`にコレクション名と欄の名前を書きます。
 
 ```js
 // astro.config.mjs
 const builder = {
   collection: 'pages', // 省略可。公開ルートとプレビュールートが描くコレクション
   collections: [
-    { name: 'producer', field: 'document' },
+    { name: 'shops', field: 'document' },
     'recipe', // 名前だけなら欄はdocument
   ],
 };
@@ -133,14 +133,14 @@ const builder = {
 
 ```astro
 ---
-// src/pages/producers/[slug].astro — コレクションのURL patternが /producers/{slug} の場合
+// src/pages/shops/[slug].astro — コレクションのURL patternが /shops/{slug} の場合
 import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
 import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
 import '@interactive-inc/emdash-plugins/builder/styles.css';
 import components from '../../site-components.tsx';
 import builder from '../../builder.config.mjs'; // astro.config.mjsと同じ設定
 
-const { page, status } = await pageResponse(Astro.params.slug ?? '', { ...builder, collection: 'producer' }, components);
+const { page, status } = await pageResponse(Astro.params.slug ?? '', { ...builder, collection: 'shops' }, components);
 Astro.response.status = status;
 ---
 {page && <SiteRenderer view={page.view} components={components} />}
@@ -155,7 +155,7 @@ Astro.response.status = status;
 | `collection`のコレクション | `{previewPath}/{エントリのID}?_preview=…`（今までどおり。Builderのプレビュールートが描く） |
 | `collections`で足したコレクション | EmDashのコレクション設定のURL patternに`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートが描く） |
 
-- 例: URL patternが`/producers/{slug}`で、slugが`ama-farm`なら`/producers/ama-farm?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
+- 例: URL patternが`/shops/{slug}`で、slugが`corner-shop`なら`/shops/corner-shop?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
 - 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
 - ロケールの接頭辞（`/en/...`）は付けません。多言語のルートで接頭辞が要るコレクションは、接頭辞なしのURLでも下書きを描けるようにしてください。
 - 署名はどのコレクションでも同じです。15分有効で、そのコレクションの1エントリだけを許可します。`collections`にないコレクションのプレビューURLは発行しません。

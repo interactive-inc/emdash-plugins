@@ -23,10 +23,10 @@ test('internal metadata has no manual input and preview does not enable scripts'
 });
 
 test('page preview targets saved entries of every configured collection, and no others', () => {
-  const collections = ['pages', 'producer'];
-  assert.deepEqual(getEditorEntry('/_emdash/admin/content/producer/entry-id', collections), { collection: 'producer', id: 'entry-id' });
+  const collections = ['pages', 'shops'];
+  assert.deepEqual(getEditorEntry('/_emdash/admin/content/shops/entry-id', collections), { collection: 'shops', id: 'entry-id' });
   assert.deepEqual(getEditorEntry('/_emdash/admin/content/pages/page-id/', collections), { collection: 'pages', id: 'page-id' });
-  for (const path of ['/_emdash/admin/content/producer', '/_emdash/admin/content/producer/new', '/_emdash/admin/content/posts/post-id', '/outside/producer/entry-id']) {
+  for (const path of ['/_emdash/admin/content/shops', '/_emdash/admin/content/shops/new', '/_emdash/admin/content/posts/post-id', '/outside/shops/entry-id']) {
     assert.equal(getEditorEntry(path, collections), null);
   }
 });

@@ -139,16 +139,16 @@ test('missing optional single-entry content is null without turning a valid page
 
 test('the default collection reads its document from the configured field', async () => {
   getEntry.mock.mockImplementation(async () => ({ entry: { id: 'e1', data: { title: 'Title', slug: 'home', layout: document } }, error: null, isPreview: false }));
-  const response = await pageResponse('home', { collections: [{ name: 'pages', field: 'layout' }, 'producer'] });
+  const response = await pageResponse('home', { collections: [{ name: 'pages', field: 'layout' }, 'shops'] });
   assert.equal(response.status, 200);
   assert.deepEqual(getEntry.mock.calls[0]!.arguments, ['pages', 'home']);
 });
 
 test('a visible entry without a document is a 200 with no page, and still an error for loadPage', async () => {
-  for (const data of [{ title: 'Ama Farm' }, { title: 'Ama Farm', document: null }]) {
+  for (const data of [{ title: 'Corner Shop' }, { title: 'Corner Shop', document: null }]) {
     getEntry.mock.mockImplementation(async () => ({ entry: { id: 'e1', data }, error: null, isPreview: false }));
-    assert.deepEqual(await pageResponse('ama-farm', { collection: 'producer' }), { page: null, status: 200 });
-    await assert.rejects(() => loadPage('ama-farm', { collection: 'producer' }), /invalid/);
+    assert.deepEqual(await pageResponse('corner-shop', { collection: 'shops' }), { page: null, status: 200 });
+    await assert.rejects(() => loadPage('corner-shop', { collection: 'shops' }), /invalid/);
   }
   assert.equal(getCollection.mock.callCount(), 0);
 });

@@ -73,25 +73,25 @@ test('save and publish policies validate the configured collection and preserve 
 });
 
 test('a second collection gets an entry-scoped 15-minute link at its own URL, and only for draft-capable roles', async () => {
-  const multiple = createPlugin({ collections: [{ name: 'producer', field: 'document' }] });
+  const multiple = createPlugin({ collections: [{ name: 'shops', field: 'document' }] });
   const preview = multiple.routes!.preview.handler;
-  const schema = { getCollection: async (name: string) => ({ urlPattern: name === 'producer' ? '/producers/{slug}' : null }) };
-  const content = { get: async (collection: string, id: string) => { assert.equal(collection, 'producer'); return { id, slug: 'ama-farm' }; } };
+  const schema = { getCollection: async (name: string) => ({ urlPattern: name === 'shops' ? '/shops/{slug}' : null }) };
+  const content = { get: async (collection: string, id: string) => { assert.equal(collection, 'shops'); return { id, slug: 'corner-shop' }; } };
   const previous = process.env.EMDASH_PREVIEW_SECRET;
   const secret = randomBytes(32).toString('hex');
   process.env.EMDASH_PREVIEW_SECRET = secret;
   try {
     for (const role of [undefined, 0, 10]) {
-      await assert.rejects(() => preview({ input: { collection: 'producer', id: 'entry-id' }, ...(role === undefined ? {} : { user: { role } }), content, schema } as unknown as Context), /Draft access/);
+      await assert.rejects(() => preview({ input: { collection: 'shops', id: 'entry-id' }, ...(role === undefined ? {} : { user: { role } }), content, schema } as unknown as Context), /Draft access/);
     }
     await assert.rejects(() => preview({ input: { collection: 'posts', id: 'entry-id' }, user: { role: 50 }, content, schema } as unknown as Context), /not configured/);
     for (const role of [20, 30, 40, 50]) {
-      const result = await preview({ input: { collection: 'producer', id: 'entry-id' }, user: { role }, content, schema } as unknown as Context) as { url: string; expiresIn: number };
-      assert.ok(result.url.startsWith('/producers/ama-farm?_preview='));
+      const result = await preview({ input: { collection: 'shops', id: 'entry-id' }, user: { role }, content, schema } as unknown as Context) as { url: string; expiresIn: number };
+      assert.ok(result.url.startsWith('/shops/corner-shop?_preview='));
       assert.equal(result.expiresIn, 900);
       const verified = await verifyPreviewToken({ url: new URL(result.url, 'https://example.test'), secret });
       assert.equal(verified.valid, true);
-      if (verified.valid) { assert.equal(verified.payload.cid, 'producer:entry-id'); assert.equal(verified.payload.exp - verified.payload.iat, 900); }
+      if (verified.valid) { assert.equal(verified.payload.cid, 'shops:entry-id'); assert.equal(verified.payload.exp - verified.payload.iat, 900); }
     }
   } finally {
     if (previous === undefined) delete process.env.EMDASH_PREVIEW_SECRET;

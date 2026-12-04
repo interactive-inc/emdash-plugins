@@ -4,7 +4,8 @@
  * to decode, and no segment is a separator, a dot segment or EmDash's own prefix (wherever the site is mounted).
  */
 export function isSitePath(path: string): boolean {
-  if (!/^(?:\/[A-Za-z0-9._~!*'()%-]+)+$/.test(path)) return false;
+  // EmDash's request context skips every path that starts with /_emdash, so a preview there never activates.
+  if (!/^(?:\/[A-Za-z0-9._~!*'()%-]+)+$/.test(path) || path.startsWith('/_emdash')) return false;
   return path.slice(1).split('/').every(segment => {
     let decoded: string;
     try { decoded = decodeURIComponent(segment); } catch { return false; }

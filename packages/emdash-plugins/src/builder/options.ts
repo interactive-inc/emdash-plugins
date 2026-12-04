@@ -37,8 +37,8 @@ export function resolveOptions(options: BuilderOptions = {}): ResolvedOptions {
   if (result.basePath === result.previewPath || result.basePath.startsWith(`${result.previewPath}/`)) throw new Error('Page and preview routes overlap');
   const names = result.collections.map(item => item.name);
   if (new Set(names).size !== names.length) throw new Error('Each collection may be listed only once');
-  // Compared as the router may see them: decoded, and in either case.
-  const routed = (path: string) => decodeURIComponent(path).toLowerCase();
+  // Compared as the router sees them: decoded.
+  const routed = (path: string) => decodeURIComponent(path);
   const builderPreview = `${routed(result.previewPath)}/`;
   for (const item of result.collections) {
     // The builder's own preview route draws only the default collection, so it cannot serve another one.

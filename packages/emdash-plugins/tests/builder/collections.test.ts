@@ -239,13 +239,14 @@ test('previewPath is refused at startup, with its reason, unless it is a site pa
   const resolved = resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }, 'recipe'] });
   assert.deepEqual(resolved.collections, [{ name: 'pages', field: 'document' }, { name: 'shops', field: 'document', previewPath: '/preview/shops/{id}' }, { name: 'recipe', field: 'document' }]);
   assert.equal(JSON.stringify(resolveOptions(resolved)), JSON.stringify(resolved));
-  for (const previewPath of ['/_emdash/{id}', '/_EmDash/shops/{id}', '/%5Femdash/{id}', '/shops/../{id}', '/shops/./{id}', '/shops/{id}?draft=1', '/shops/{id}#top', '/shops\\{id}', 'shops/{id}', '//evil.test/{id}', '/shops/{id}/', '/{year}/{id}', '/shops/preview', '', '/shops/{ID}']) {
+  for (const previewPath of ['/_emdash/{id}', '/_emdash-preview/{id}', '/_EmDash/shops/{id}', '/%5Femdash/{id}', '/shops/../{id}', '/shops/./{id}', '/shops/{id}?draft=1', '/shops/{id}#top', '/shops\\{id}', 'shops/{id}', '//evil.test/{id}', '/shops/{id}/', '/{year}/{id}', '/shops/preview', '', '/shops/{ID}']) {
     assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath }] }), /previewPath must be a site path outside \/_emdash/, previewPath);
   }
   // The builder's own preview route reads only the default collection.
   assert.throws(() => resolveOptions({ collections: [{ name: 'shops', previewPath: '/preview/{id}' }] }), /previewPath of collection shops overlaps the builder preview route \/preview\/\{id\}/);
-  for (const previewPath of ['/draft/shop-{slug}', '/dr%61ft/{id}', '/Draft/{id}']) assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), /overlaps/, previewPath);
-  assert.doesNotThrow(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath: '/draft/shops/{slug}' }] }));
+  for (const previewPath of ['/draft/shop-{slug}', '/dr%61ft/{id}']) assert.throws(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), /overlaps/, previewPath);
+  // Routes are case-sensitive, so another case is another route.
+  for (const previewPath of ['/draft/shops/{slug}', '/Draft/{id}']) assert.doesNotThrow(() => resolveOptions({ previewPath: '/draft', collections: [{ name: 'shops', previewPath }] }), previewPath);
   // The default collection is previewed by the builder's route; a host route may still read it as its own default.
   assert.throws(() => createPlugin({ collections: [{ name: 'pages', previewPath: '/pages-preview/{id}' }] }), /previewPath applies only to added collections/);
   assert.doesNotThrow(() => resolveOptions({ collection: 'shops', collections: [{ name: 'shops', previewPath: '/preview/shops/{id}' }] }));

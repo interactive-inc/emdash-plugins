@@ -7,7 +7,7 @@
 - `builder`プラグインが検証・部品・MCP拡張・描画・CSS・プレビューを提供する。プラグインIDは`builder`で、widget・MCPスコープ・APIルートの名前空間になる。
 - ホストは`builderPlugin()`と`builderIntegration()`を同じ設定で登録する。integrationはEmDashが読み込むプラグインのruntimeを検査付きのものに差し替え、設定が違えば起動時に止める。`builderPlugin()`だけの構成（独自ルートで描画する場合）も保つ。
 - 既定の`pages.document`はバージョン付きJSON。保存先・公開URL・プレビューURL・トップページslugは設定可能。独自部品はホストのコードで登録し、MCP・検証・描画で共用する。保存前と描画前に共通カタログで検証する。
-- `collections`で足したコレクション（`{ name, field }`）は、検証・管理画面のプレビュー・MCPのプレビューだけを受け持つ。ページはホストのルートが描くので、プレビューのURLはコレクションのURL pattern（`schema:read`で読む）に`{slug}`と`{id}`を当てはめて作る。EmDashの内部関数（`interpolateUrlPattern`）は公開APIでないため使わず、日付トークンと`/_emdash`配下は発行を断る。署名は`collection`のコレクションと同じ`getPreviewUrl`で行い、設定にないコレクションは読む前に断る（下書きリンクの発行器にしない）。
+- `collections`で足したコレクション（`{ name, field }`）は、検証・管理画面のプレビュー・MCPのプレビューだけを受け持つ。ページはホストのルートが描くので、プレビューのURLはコレクションのURL pattern（`schema:read`で読む）に`{slug}`と`{id}`を当てはめて作る。EmDashの内部関数（`interpolateUrlPattern`）は公開APIでないため使わず、日付トークンと`/_emdash`で始まるパス（EmDashはそこでプレビューの文脈を作らない）は発行を断る。署名は`collection`のコレクションと同じ`getPreviewUrl`で行い、設定にないコレクションは読む前に断る（下書きリンクの発行器にしない）。
 - 項目に`previewPath`（`{id}`・`{slug}`の入ったサイトのパス）を書いたコレクションは、URL patternの代わりにそのパスで署名する。編集画面のプレビューには、エントリのページ全体ではなくdocumentだけを出したいため（題や画像はその上の入力欄で直すので、ページ全体だと重なる）。ページを描くのはホストのルートのまま。Builderの外枠はサイトのCSSを読まないため、サイトのテーマのCSSに頼る部品でも崩れないよう、Builderのルートでは描かない。パスは起動時にURL patternと同じ検査（`site-path.ts`）で確かめ、Builder自身の`{previewPath}/{id}`と重なる形も断る（そのルートは`collection`しか読まない）。管理画面のプレビューとMCPの`builder__preview`は同じURLを使う。ページ全体はEmDash標準の「Preview」で開ける。
 - GUIではdocumentの入力欄をプレビューへ置換し、チャット管理のタイトル・説明欄を隠す。公開・履歴・認証はEmDash標準。
 - MCPは登録済み部品を組み合わせる。任意のJavaScript・CSS・HTML・fetch先は受け付けない。部品の追加にはコード変更が必要。

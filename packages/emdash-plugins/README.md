@@ -134,6 +134,7 @@ const builder = {
 ```astro
 ---
 // src/pages/shops/[slug].astro — コレクションのURL patternが /shops/{slug} の場合
+export const prerender = false; // 要求ごとに描く（output: 'static' のホストでも）
 import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
 import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
 import '@interactive-inc/emdash-plugins/builder/styles.css';
@@ -157,7 +158,7 @@ Astro.response.status = status;
 | `collections`で足し、`previewPath`を書いたコレクション | `previewPath`に`{slug}`と`{id}`を当てはめたサイトのURL + `?_preview=…`（ホストのルートがdocumentだけを描く。後述） |
 
 - 例: URL patternが`/shops/{slug}`で、slugが`corner-shop`なら`/shops/corner-shop?_preview=…`です。slugのないエントリは、`{slug}`にもIDを使います。
-- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`配下を指すとき、`..`・`\`・クエリーなど通常のパス以外の書き方を含むときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
+- 足したコレクションには、EmDashでURL patternを設定してください。未設定のとき、`{year}`などの日付トークンを含むとき、`/_emdash`で始まるとき、`..`・`\`・クエリーなど通常のパス以外の書き方を含むときは、プレビューURLを発行しません。MCPには理由を返し、管理画面のプレビュー枠には読み込めなかった旨を表示します。
 - ロケールの接頭辞（`/en/...`）は付けません。多言語のルートで接頭辞が要るコレクションは、接頭辞なしのURLでも下書きを描けるようにしてください。
 - 署名はどのコレクションでも同じです。15分有効で、そのコレクションの1エントリだけを許可します。`collections`にないコレクションのプレビューURLは発行しません。
 - 管理画面のプレビュー枠は、スクリプトを実行しません（`allow-scripts`なし）。ホストのページは、JavaScriptなしでも読める表示にしてください。同じサイトからの埋め込みを禁じるページ（CSPの`frame-ancestors 'none'`や`X-Frame-Options: DENY`）は、枠に表示できません。
@@ -178,7 +179,7 @@ const builder = {
 ```
 
 - 管理画面のプレビュー枠とMCPの`builder__preview`は、どちらもこのURLを使います。ページ全体は、EmDash標準の「Preview」ボタン（URL pattern）で開けます。
-- `previewPath`は`{id}`か`{slug}`を1つ以上含むサイトのパスです。URL patternと同じく、`/_emdash`配下、`..`・`.`、`\`、クエリー・`#`、ほかのトークン（`{year}`など）は使えません。末尾に`/`も付けません。Builderのプレビュールート（`{previewPath}/{id}`、既定`/preview/{id}`）と同じ形も、そのルートが`collection`のコレクションしか描かないため使えません（`/preview/shops/{id}`のように1段深くします）。どれも起動時に理由つきで止まります。
+- `previewPath`は`{id}`か`{slug}`を1つ以上含むサイトのパスです。URL patternと同じく、`/_emdash`で始まるパス（EmDashはそこでプレビューを有効にしません）、`..`・`.`、`\`、クエリー・`#`、ほかのトークン（`{year}`など）は使えません。末尾に`/`も付けません。Builderのプレビュールート（`{previewPath}/{id}`、既定`/preview/{id}`）と同じ形も、そのルートが`collection`のコレクションしか描かないため使えません（`/preview/shops/{id}`のように1段深くします）。どれも起動時に理由つきで止まります。
 - `collection`のコレクションには書けません（Builderのプレビュールートで描くため）。書くと起動時に止まります。
 - 書かないコレクションは、今までどおりURL patternを使います。`previewPath`を書いたコレクションには、URL patternがなくても構いません。
 - 署名・15分・1エントリだけの許可・下書きを読む権限の検査は、URL patternのときと同じです。
@@ -188,6 +189,7 @@ const builder = {
 ```astro
 ---
 // src/pages/preview/shops/[id].astro — previewPath: '/preview/shops/{id}'
+export const prerender = false; // 要求ごとに描く（output: 'static' のホストでも）
 import { pageResponse } from '@interactive-inc/emdash-plugins/builder/server';
 import { SiteRenderer } from '@interactive-inc/emdash-plugins/builder/renderer';
 import '@interactive-inc/emdash-plugins/builder/styles.css';
@@ -208,7 +210,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ```
 
 - `pageResponse()`の1つ目の引数は、slugでもエントリのIDでも構いません（EmDashの`getEmDashEntry()`がどちらでも読みます）。`{id}`のパスならIDが、`{slug}`のパスならslug（slugのない下書きはID）が届きます。
-- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。ただし、公開済みで欄が空のエントリは、署名がなくても何も描かずに200を返します（`pageResponse()`は空の欄を`{ page: null, status: 200 }`で返し、署名の有無を区別しないため）。下書きの中身は出ません。
+- 署名はそのコレクションのそのエントリにだけ効きます。署名のないURLや、ほかのエントリの署名を付けたURLでは`page.isPreview`が`false`か`page`が`null`になるので、上の例は404を返します。EmDashの編集モード（Editor以上が自分のセッションで下書きを見る機能）では、EmDashの規則どおり署名なしでも下書きが出ます。Builderのプレビュールートも同じです。また、公開済みで欄が空のエントリは、署名がなくても何も描かずに200を返します（`pageResponse()`は空の欄を`{ page: null, status: 200 }`で返し、署名の有無を区別しないため）。下書きの中身は出ません。
 - 管理画面の枠はスクリプトを実行しません。サイトのレイアウトもJavaScriptなしで読める表示にしてください。
 - サイトのmiddlewareが`/preview/…`を別のURLへ転送している場合は、このパスを転送しないようにしてください。
 
@@ -312,6 +314,7 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 互換のある追加です。`previewPath`を書かない設定は、そのまま同じ動きをします。
 
 - `collections`の項目に`previewPath`を書けるようにしました。そのコレクションの管理画面のプレビューとMCPの`builder__preview`は、URL patternの代わりにこのパスで署名付きのURLを出します。ホストのルートでdocumentだけを描くために使います（「documentだけのプレビュー」）。
+- `/_emdash`で始まるパス（`/_emdash-preview/…`など）には、URL patternでもプレビューURLを発行しません。EmDashがそこではプレビューを有効にしないため、今までも下書きは描けませんでした。
 - `builder__catalog`の`guide`に、documentだけのプレビューになるコレクションを載せます。`configuration.collections`の項目にも`previewPath`が出ます。
 
 #### 0.2.0

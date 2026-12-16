@@ -114,6 +114,39 @@ const builder = {
 const builder = { previewWidths: { desktop: 1440, mobile: 375 } };
 ```
 
+#### 使う標準部品とガイドの追記（`builtinComponents`・`guide`）
+
+独自のデザインを持つサイトでは、AIに見せて使わせる標準部品を`builtinComponents`で選べます。書いた標準部品だけが`builder__catalog`に載り、検証を通ります。`guide`には、サイトでのページの組み方をAIへ伝える文を書きます。
+
+```js
+const builder = {
+  componentsModule: './src/site-components.tsx',
+  builtinComponents: ['PortableText'],
+  guide: '新規ページは PageHeader と Panel で組む。',
+};
+```
+
+- `builtinComponents`は標準部品の名前（`Section`・`Container`・`Stack`・`Grid`・`Heading`・`Text`・`Link`・`Image`・`Card`・`Badge`・`Divider`・`PortableText`）の配列です。省略するとすべてを使います（今後のバージョンで足す標準部品も含みます）。`[]`では標準部品を使いません。順番と重複は問いません。標準部品にない名前は、使える名前を示して起動時に止まります。
+- 外した標準部品は、`builder__catalog`の`components`・`descriptions`・`motion`と、`guide`のモーションの説明から消えます。`builder__validate`、保存時・公開時の検証、ページの描画（`resolvePage()`）では`unregistered component`として拒否します。どの経路も同じ部品の一覧（`componentContract()`）で判定します。
+- 外した名前も予約されたままです。同じ名前で独自部品を登録すると、起動時に止まります。
+- `guide`（1〜4000文字）は、`builder__catalog`の`guide`の末尾に`Rules of this site:`の行に続けて足します。省略すると`guide`は変わりません。
+
+すでに保存したページは、外した標準部品を使っていれば、登録していない部品を使うページと同じ扱いになります。表示のために読み替えることはしません。
+
+- documentの欄を含む保存と公開は、理由つきで拒否します。documentの欄を含まない一部の更新（タイトルだけなど）は通ります。
+- Builderのルートはそのページに503を返し、管理画面のプレビューも表示できません。
+
+そのため、絞る前にその部品を使うページを探して書き換えてください。開発環境で先に絞り、各ページを`builder__validate`にかけると、外した部品を使う要素が`unregistered component`として出ます。
+
+#### 独自のレイアウトで描くサイトの見た目
+
+`SiteRenderer`でサイトのレイアウトの中に描く場合、標準部品の見た目は`@interactive-inc/emdash-plugins/builder/styles.css`が持ちます。次のどちらかを選びます。
+
+- `styles.css`を読み込む。このCSSは`*`・`html`・`body`・`a`・`img`・フォーム部品の基本の規則と、`.site`の背景色・文字色・最小の高さ（`min-height: 100vh`）も指定するため、ページ全体の見た目に影響します。
+- `builtinComponents`を、サイトのCSSで見た目を付けた標準部品だけに絞る。例えば`[]`にして独自部品だけで組むか、`['PortableText']`にして`.prose`の中身にサイトのCSSを当てます。
+
+ホストのコードで検証・描画するときも、同じ設定を渡します。`validateDocument(document, components, builder)`のように3つ目の引数に設定を渡し、`document`と`state`で描く`SiteRenderer`には`builtinComponents={builder.builtinComponents}`を渡します。`pageResponse()`と`documentPreview()`は設定から読みます。`view`は解決済みなので、`view`で描く場合は渡しません。
+
 ### 複数のコレクション
 
 固定ページ以外のコレクション（例: 店舗`shops`）のjsonの欄にも、ページJSONを持たせられます。`collections`にコレクション名と欄の名前を書きます。
@@ -240,12 +273,12 @@ export default {
 };
 ```
 
-登録したスキーマはMCPのカタログと保存時・公開時・データ解決後の検証に使われ、同じReact部品が公開とプレビューで描画されます。コンテナには`container: true`を指定し、`children`を描画します。既存の標準部品名の上書き、イベント・style・生HTML用プロパティは登録できません。未登録の部品や未知のプロパティも拒否します。
+登録したスキーマはMCPのカタログと保存時・公開時・データ解決後の検証に使われ、同じReact部品が公開とプレビューで描画されます。コンテナには`container: true`を指定し、`children`を描画します。標準部品の名前（`builtinComponents`で外したものも含む）と、イベント・style・生HTML用プロパティは登録できません。未登録の部品や未知のプロパティも拒否します。
 独自部品はホストが信頼するコードです。チャットからコードや部品定義を追加する機能ではありません。文字列をコードやHTMLとして実行せず、リンク・画像を扱う場合は同じ公開入口の`safeUrl`でURLを確認してください。部品のCSSはホスト側で読み込みます。ページ全体（`.site`）は`overflow: clip`のため、ページの端からはみ出す表示は切り取られます。
 
 独自のルートを実装する場合は`pageResponse(identifier, builder, components)`でページを解決し、`builderIntegration()`と同じ設定・部品定義を渡します。
 HTML全体を標準どおり出す場合は`<PageShell page={page} status={status} />`を使います。部品は`builderIntegration()`経由で`componentsModule`から読むため、`components`は渡しません。モーションも再生します。
-既存のレイアウトへ埋め込む場合は`<SiteRenderer view={page.view} components={components} />`を使います。常にモーションなしの完成状態で描画し、スクリプトを出力しません。ホストが独自のstateで描画する場合だけ、`view`の代わりに`document`と`state`を渡します。この場合repeatはstateの一覧をすべて描画します。単独で検証するときも`validateDocument(document, components)`を使用します。
+既存のレイアウトへ埋め込む場合は`<SiteRenderer view={page.view} components={components} />`を使います。常にモーションなしの完成状態で描画し、スクリプトを出力しません。ホストが独自のstateで描画する場合だけ、`view`の代わりに`document`と`state`を渡します。この場合repeatはstateの一覧をすべて描画し、`builtinComponents`を設定したサイトでは同じ値を`builtinComponents`に渡します。単独で検証するときも`validateDocument(document, components, builder)`を使用します。
 
 ### モーション
 
@@ -318,6 +351,14 @@ CSPを独自に設定するホストでは、すべてのページでテーマ�
 - `vp run test:package`: 一時ホストに配布物をインストールし、実ユーザーのロール別HTTP権限、標準構成と独自部品・保存先・URLを変えた構成を開発/本番SSRで確認します。2つ目のコレクションの検証と、ホストのルートでの下書きプレビュー（REST・MCP）、`documentPreviewPath`を書いたコレクションの`documentPreview()`によるdocumentだけのプレビュー（IDで読むこと、ほかのエントリの署名や空の欄では描かないこと）と、あるエントリのIDを別のエントリのslugにしても、その署名で別のエントリの下書きが出ないことも確認します。モーションのあるページだけがislandを読み込み、ほかのページがスクリプトなしで表示されること、`motion: false`ではislandと独自部品がブラウザー向けにビルドされないことも確認します。テスト用ユーザーとトークンは一時ホストのDBにだけ作成します。
 
 ### 変更履歴
+
+#### 未リリース
+
+互換のある追加です。`builtinComponents`と`guide`を書かない設定は、`builder__catalog`・検証・描画とも0.4.0と同じ動きをします。
+
+- 設定に`builtinComponents`を足しました。AIに見せて使わせる標準部品を選べます。外した標準部品は`builder__catalog`に載らず、検証・保存・公開・描画で`unregistered component`として拒否します。すでに保存したページの扱いは「使う標準部品とガイドの追記」を参照してください。
+- 設定に`guide`を足しました。`builder__catalog`の`guide`の末尾に、サイトの決まりを書き足せます。
+- `validateDocument()`に3つ目の引数（`{ builtinComponents }`。設定をそのまま渡せます）を、`SiteRenderer`に`builtinComponents`を足しました。`componentContract()`は2つ目の引数で標準部品を絞り、結果に子を順に表示できる部品（`stagger`）も返します。
 
 #### 0.4.0
 

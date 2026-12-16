@@ -1,6 +1,6 @@
 import { ContentSaveRejectedError, definePlugin, getPreviewUrl } from 'emdash';
 import { z } from 'zod';
-import { componentSchemas, createPageGuide, staggerComponentNames } from './catalog.ts';
+import { createPageGuide } from './catalog.ts';
 import { validateDocument } from './document.ts';
 import { pluginId, pluginVersion } from './constants.ts';
 import { resolveOptions, type BuilderOptions } from './options.ts';
@@ -15,8 +15,8 @@ const pageInput = z.object({ collection: z.string().regex(/^[a-z][a-z0-9_]*$/).m
 
 export function createPlugin(input: BuilderOptions = {}, components: ComponentExtensions = {}) {
   const options = resolveOptions(input);
-  const contract = componentContract(components);
-  const validate = (document: unknown) => validateDocument(document, components);
+  const contract = componentContract(components, options.builtinComponents);
+  const validate = (document: unknown) => validateDocument(document, components, options);
   const guide = createPageGuide(options);
   const configured = new Map(options.collections.map(item => [item.name, item]));
   // The default collection is always previewed by the builder's own route.
@@ -25,7 +25,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
   const motion = {
     enabled: options.motion,
     effect: Object.keys(motionTokens.effect), delay: Object.keys(motionTokens.delay), duration: Object.keys(motionTokens.duration), stagger: Object.keys(motionTokens.stagger),
-    components: [...contract.motion], staggerComponents: [...staggerComponentNames], limit: maxMotionElements,
+    components: [...contract.motion], staggerComponents: [...contract.stagger], limit: maxMotionElements,
   };
   return definePlugin({
     id: pluginId, version: pluginVersion,
@@ -71,7 +71,7 @@ export function createPlugin(input: BuilderOptions = {}, components: ComponentEx
       configuration: { permission: 'content:read', handler: async () => ({ collection: options.collection, previewPath: options.previewPath, collections: options.collections, previewWidths: options.previewWidths }) },
       catalog: {
         permission: 'content:read',
-        handler: async () => ({ version: 1, components: { ...componentSchemas, ...Object.fromEntries(Object.entries(components).map(([name]) => [name, schemas[name].props])) }, descriptions: schemas, motion, guide, configuration: { collection: options.collection, collections: options.collections, basePath: options.basePath, previewPath: options.previewPath, homeSlug: options.homeSlug } }),
+        handler: async () => ({ version: 1, components: Object.fromEntries(Object.entries(schemas).map(([name, schema]) => [name, schema.props])), descriptions: schemas, motion, guide, configuration: { collection: options.collection, collections: options.collections, basePath: options.basePath, previewPath: options.previewPath, homeSlug: options.homeSlug } }),
       },
       validate: {
         permission: 'content:read',

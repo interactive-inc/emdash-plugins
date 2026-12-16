@@ -3,7 +3,7 @@ import { ResolvedSite } from './site-view.tsx';
 import type { ComponentExtensions } from './extensions.ts';
 import type { PageDocument, PageState } from './document.ts';
 
-type Props = ({ view: ResolvedView } | { document: PageDocument; state: PageState }) & { components?: ComponentExtensions; builtinComponents?: readonly string[] };
+type Props = ({ view: ResolvedView } | { document: PageDocument; state: PageState }) & { components?: ComponentExtensions; builtinComponents?: readonly string[] | undefined };
 
 /**
  * Server-renders a page for custom routes: pageResponse()'s `page.view`, or a document with

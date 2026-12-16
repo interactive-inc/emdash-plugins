@@ -10,7 +10,7 @@ import type { ResolvedMotion } from './motion-tokens.ts';
 export type ResolvedElement = { type: string; props: Record<string, unknown>; children?: string[] };
 /** Exactly what a page renders: literal props only, no state, bindings, repeats or hidden elements. */
 export type ResolvedView = { spec: { root: string; elements: Record<string, ResolvedElement> }; theme: Record<string, string>; motion: boolean };
-type Options = { motion?: boolean; builtinComponents?: readonly string[] };
+type Options = { motion?: boolean | undefined; builtinComponents?: readonly string[] | undefined };
 
 // json-render resolves any `$`-keyed object again while rendering; resolved data must stay literal.
 // toJSON first, as JSON does, so EmDash's Dates arrive as ISO strings instead of empty objects.
@@ -47,13 +47,15 @@ function themeStyle(document: PageDocument): Record<string, string> {
  */
 export function resolvePage(document: PageDocument, state: PageState, extensions: ComponentExtensions = {}, { motion = true, builtinComponents }: Options = {}): ResolvedView {
   const { props: schemas } = componentContract(extensions, builtinComponents);
+  // Every authored element, not only the visited ones: a hidden or empty-repeat branch must fail now, not when its data arrives.
+  const unregistered = Object.entries(document.spec.elements).filter(([, element]) => !Object.hasOwn(schemas, element.type)).map(([key]) => `${key}: unregistered component`);
+  if (unregistered.length) throw new Error(unregistered.join('; '));
   const elements: Record<string, ResolvedElement> = {};
   const errors: string[] = [];
   const visit = (key: string, item: unknown, suffix: string, staggered?: ResolvedMotion): string | null => {
     const element = document.spec.elements[key];
     const context = { stateModel: state, repeatItem: item };
     if (!element || !evaluateVisibility(element.visible, context)) return null;
-    if (!Object.hasOwn(schemas, element.type)) { errors.push(`${key}: unregistered component`); return null; }
     const resolved = Object.fromEntries(Object.entries(element.props).map(([name, value]) => [name, name === 'motion' ? value : resolvePropValue(value, context)]));
     // The parsed value, not the bound one: undeclared fields of nested objects are dropped before they reach the browser.
     const parsed = schemas[element.type]!.strict().safeParse(resolved);

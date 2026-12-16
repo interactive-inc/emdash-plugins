@@ -1,0 +1,1750 @@
+{
+  "catalog": {
+    "version": 1,
+    "components": {
+      "Section": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted",
+              "accent",
+              "dark"
+            ]
+          },
+          "spacing": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Container": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "string",
+            "enum": [
+              "narrow",
+              "normal",
+              "wide"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Stack": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ]
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              },
+              "stagger": {
+                "type": "string",
+                "enum": [
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport. With stagger the container stays still and its direct children reveal in turn."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Grid": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "gap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              },
+              "stagger": {
+                "type": "string",
+                "enum": [
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport. With stagger the container stays still and its direct children reveal in turn."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Heading": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "h1",
+              "h2",
+              "h3",
+              "h4"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Text": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Link": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "href": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "text",
+              "primary",
+              "secondary"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "label",
+          "href"
+        ],
+        "additionalProperties": false
+      },
+      "Image": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "ratio": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "square",
+              "landscape",
+              "portrait"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "src",
+          "alt"
+        ],
+        "additionalProperties": false
+      },
+      "Card": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ]
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Badge": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Divider": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortableText": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "value": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "type": "string"
+                },
+                "_key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "_type"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "motion": {
+            "type": "object",
+            "properties": {
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "fade",
+                  "fade-up",
+                  "fade-down",
+                  "fade-left",
+                  "fade-right",
+                  "zoom-in"
+                ]
+              },
+              "delay": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "short",
+                  "medium",
+                  "long"
+                ]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "description": "Plays once when the element first enters the viewport."
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "descriptions": {
+      "Section": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "tone": {
+              "type": "string",
+              "enum": [
+                "default",
+                "muted",
+                "accent",
+                "dark"
+              ]
+            },
+            "spacing": {
+              "type": "string",
+              "enum": [
+                "none",
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Container": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "string",
+              "enum": [
+                "narrow",
+                "normal",
+                "wide"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Stack": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "direction": {
+              "type": "string",
+              "enum": [
+                "vertical",
+                "horizontal"
+              ]
+            },
+            "gap": {
+              "type": "string",
+              "enum": [
+                "none",
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ]
+            },
+            "align": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                },
+                "stagger": {
+                  "type": "string",
+                  "enum": [
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport. With stagger the container stays still and its direct children reveal in turn."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Grid": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "gap": {
+              "type": "string",
+              "enum": [
+                "none",
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                },
+                "stagger": {
+                  "type": "string",
+                  "enum": [
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport. With stagger the container stays still and its direct children reveal in turn."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Heading": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "h1",
+                "h2",
+                "h3",
+                "h4"
+              ]
+            },
+            "size": {
+              "type": "string",
+              "enum": [
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ]
+            },
+            "align": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Text": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "default",
+                "muted"
+              ]
+            },
+            "size": {
+              "type": "string",
+              "enum": [
+                "sm",
+                "md",
+                "lg"
+              ]
+            },
+            "align": {
+              "type": "string",
+              "enum": [
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Link": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "href": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "text",
+                "primary",
+                "secondary"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "label",
+            "href"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Image": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "src": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "ratio": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "square",
+                "landscape",
+                "portrait"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "src",
+            "alt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Card": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "tone": {
+              "type": "string",
+              "enum": [
+                "default",
+                "muted"
+              ]
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "Badge": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "Divider": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "PortableText": {
+        "props": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "value": {
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "_type": {
+                    "type": "string"
+                  },
+                  "_key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "_type"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "motion": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "fade",
+                    "fade-up",
+                    "fade-down",
+                    "fade-left",
+                    "fade-right",
+                    "zoom-in"
+                  ]
+                },
+                "delay": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "short",
+                    "medium",
+                    "long"
+                  ]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "normal",
+                    "slow"
+                  ]
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false,
+              "description": "Plays once when the element first enters the viewport."
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "motion": {
+      "enabled": true,
+      "effect": [
+        "fade",
+        "fade-up",
+        "fade-down",
+        "fade-left",
+        "fade-right",
+        "zoom-in"
+      ],
+      "delay": [
+        "none",
+        "short",
+        "medium",
+        "long"
+      ],
+      "duration": [
+        "fast",
+        "normal",
+        "slow"
+      ],
+      "stagger": [
+        "short",
+        "medium",
+        "long"
+      ],
+      "components": [
+        "Container",
+        "Stack",
+        "Grid",
+        "Heading",
+        "Text",
+        "Link",
+        "Image",
+        "Card",
+        "Badge",
+        "Divider",
+        "PortableText"
+      ],
+      "staggerComponents": [
+        "Stack",
+        "Grid"
+      ],
+      "limit": 40
+    },
+    "guide": "Build pages as a versioned document: {version:1,spec:{root,elements},theme?,data?}.\nElements are {type,props,children?}. Only the supplied catalog components are allowed.\nBind props with {\"$state\":\"/page/title\"}, {\"$state\":\"/data/article/title\"}, or {\"$item\":\"title\"} inside a repeat.\nUse {\"$template\":\"/blog/${slug}\"} inside a repeat. A repeat is {statePath:\"/data/posts\",key:\"id\"} on a container; its statePath names a list query, one without id.\nA visible condition is a boolean or {\"$state\":\"/data/article/image\"}.\nData sources are named EmDash queries: {posts:{collection:\"posts\",limit:6}} or {article:{collection:\"posts\",id:\"my-slug\"}}.\nAll data reads use EmDash public/preview rules. A page preview token does not grant access to unrelated drafts.\nTheme: {accent:\"#hex\",background:\"#hex\",foreground:\"#hex\",font:\"sans\"|\"serif\",radius:\"none\"|\"sm\"|\"lg\"}.\nUse home as the home-page slug. Other page slugs form their URL. Save using core content_create/content_update on collection pages, with data:{title,description?,document}. Keep _rev for updates and publication.\nPublic pages use the prefix /; signed previews use /preview.\nUse the builder validate tool before saving and preview before publishing. Never store executable code, arbitrary CSS, or fetch URLs.\nMotion (optional): add props.motion = {effect, delay?, duration?} to Container, Stack, Grid, Heading, Text, Link, Image, Card, Badge, Divider, PortableText, or to a custom component whose schema lists motion.\neffect: \"fade\"|\"fade-up\"|\"fade-down\"|\"fade-left\"|\"fade-right\"|\"zoom-in\"; delay: \"none\"|\"short\"|\"medium\"|\"long\"; duration: \"fast\"|\"normal\"|\"slow\".\nEach element plays once when it first enters the viewport; elements on the first screen play as soon as the page is ready. Order siblings with delay.\nFor lists put stagger: \"short\"|\"medium\"|\"long\" on a Stack or Grid. The container stays still and its direct children, including every repeated item, reveal in turn, so those children must not have their own motion.\nNever put motion on a Section, on an element that contains a Section, or inside an element that already moves. motion is a literal object, never a $state/$item binding; there are no custom timings, easing, CSS or scripts. At most 40 elements may move per page: each staggered child and each repeated copy counts, and a list repeats up to its limit (6 when unset).\nVisitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.",
+    "configuration": {
+      "collection": "pages",
+      "collections": [
+        {
+          "name": "pages",
+          "field": "document"
+        }
+      ],
+      "basePath": "",
+      "previewPath": "/preview",
+      "homeSlug": "home"
+    }
+  },
+  "validate": {
+    "everyBuiltin": {
+      "document": {
+        "version": 1,
+        "spec": {
+          "root": "page",
+          "elements": {
+            "page": {
+              "type": "Section",
+              "props": {},
+              "children": [
+                "container",
+                "stack",
+                "grid",
+                "heading",
+                "text",
+                "link",
+                "image",
+                "card",
+                "badge",
+                "divider",
+                "portabletext"
+              ]
+            },
+            "container": {
+              "type": "Container",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "stack": {
+              "type": "Stack",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "grid": {
+              "type": "Grid",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "heading": {
+              "type": "Heading",
+              "props": {
+                "text": "Title",
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "text": {
+              "type": "Text",
+              "props": {
+                "text": "Body",
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "link": {
+              "type": "Link",
+              "props": {
+                "label": "Go",
+                "href": "/guide",
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "image": {
+              "type": "Image",
+              "props": {
+                "src": "/a.png",
+                "alt": "",
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "card": {
+              "type": "Card",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "badge": {
+              "type": "Badge",
+              "props": {
+                "text": "New",
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "divider": {
+              "type": "Divider",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            },
+            "portabletext": {
+              "type": "PortableText",
+              "props": {
+                "value": [],
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "success": true
+      }
+    },
+    "unknown": {
+      "document": {
+        "version": 1,
+        "spec": {
+          "root": "hero",
+          "elements": {
+            "hero": {
+              "type": "Hero",
+              "props": {}
+            }
+          }
+        }
+      },
+      "result": {
+        "success": false,
+        "errors": [
+          "hero: unregistered component"
+        ]
+      }
+    },
+    "staggered": {
+      "document": {
+        "version": 1,
+        "spec": {
+          "root": "list",
+          "elements": {
+            "list": {
+              "type": "Grid",
+              "props": {
+                "motion": {
+                  "effect": "fade",
+                  "stagger": "short"
+                }
+              },
+              "children": [
+                "a"
+              ]
+            },
+            "a": {
+              "type": "Card",
+              "props": {}
+            }
+          }
+        }
+      },
+      "result": {
+        "success": true
+      }
+    },
+    "sectionMotion": {
+      "document": {
+        "version": 1,
+        "spec": {
+          "root": "page",
+          "elements": {
+            "page": {
+              "type": "Section",
+              "props": {
+                "motion": {
+                  "effect": "fade"
+                }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "success": false,
+        "errors": [
+          "page.motion: Section stays still; animate the elements inside it"
+        ]
+      }
+    }
+  }
+}

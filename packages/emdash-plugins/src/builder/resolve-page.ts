@@ -47,18 +47,17 @@ function themeStyle(document: PageDocument): Record<string, string> {
  */
 export function resolvePage(document: PageDocument, state: PageState, extensions: ComponentExtensions = {}, { motion = true, builtinComponents }: Options = {}): ResolvedView {
   const { props: schemas } = componentContract(extensions, builtinComponents);
-  const unregistered = Object.entries(document.spec.elements).filter(([, element]) => !Object.hasOwn(schemas, element.type));
-  if (unregistered.length) throw new Error(unregistered.map(([key]) => `${key}: unregistered component`).join('; '));
   const elements: Record<string, ResolvedElement> = {};
   const errors: string[] = [];
   const visit = (key: string, item: unknown, suffix: string, staggered?: ResolvedMotion): string | null => {
     const element = document.spec.elements[key];
     const context = { stateModel: state, repeatItem: item };
     if (!element || !evaluateVisibility(element.visible, context)) return null;
+    if (!Object.hasOwn(schemas, element.type)) { errors.push(`${key}: unregistered component`); return null; }
     const resolved = Object.fromEntries(Object.entries(element.props).map(([name, value]) => [name, name === 'motion' ? value : resolvePropValue(value, context)]));
     // The parsed value, not the bound one: undeclared fields of nested objects are dropped before they reach the browser.
-    const parsed = schemas[element.type]?.strict().safeParse(resolved);
-    if (!parsed?.success) { errors.push(`${key}: bound data does not match ${element.type}`); return null; }
+    const parsed = schemas[element.type]!.strict().safeParse(resolved);
+    if (!parsed.success) { errors.push(`${key}: bound data does not match ${element.type}`); return null; }
     const id = `${key}${suffix}`;
     const { motion: authored, ...props } = parsed.data as Record<string, unknown> & { motion?: AuthoredMotion };
     const shown = literal(displayed(element.type, props)) as Record<string, unknown>;

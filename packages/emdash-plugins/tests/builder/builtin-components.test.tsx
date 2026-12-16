@@ -130,6 +130,11 @@ test('the shared builder configuration passes to validateDocument and SiteRender
   // Typechecked: a configuration that sets other options but omits the list is accepted whole.
   const builder = { componentsModule: './src/site-components.tsx', guide: 'Build pages from PageHeader and Panel.' } satisfies BuilderOptions;
   assert.equal(validateDocument(heading, {}, builder).success, true);
+  interface SiteOptions extends BuilderOptions { builtinComponents: string[] }
+  const site: SiteOptions = { builtinComponents: ['PortableText'] };
+  assert.equal(validateDocument(heading, {}, site).success, false);
+  // @ts-expect-error A misspelled option is a type error, not a silent full catalog.
+  validateDocument(heading, {}, { builtinComponent: ['PortableText'] });
   const validated = validateDocument(heading, {}, { ...builder, builtinComponents: undefined });
   assert.equal(validated.success, true);
   if (validated.success) assert.match(renderToStaticMarkup(<SiteRenderer document={validated.document} state={state} builtinComponents={(builder as BuilderOptions).builtinComponents} />), />Title<\/h2>/);

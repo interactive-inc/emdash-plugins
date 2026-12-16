@@ -3,6 +3,7 @@ import { componentContract, type ComponentExtensions } from './extensions.ts';
 import { listLength, maxListItems } from './list-limits.ts';
 import { maxMotionElements } from './motion-tokens.ts';
 import type { AuthoredMotion } from './catalog.ts';
+import type { BuilderOptions } from './options.ts';
 
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(60);
 const statePath = z.string().regex(/^\/(page|data)(\/[a-zA-Z0-9_-]+)*$/).max(300);
@@ -48,7 +49,7 @@ function isBinding(value: unknown): boolean {
  * Validates both the catalog contract and bounded tree structure before storage or rendering.
  * options takes the host's builder configuration, of which only builtinComponents applies.
  */
-export function validateDocument(input: unknown, extensions: ComponentExtensions = {}, options: { readonly builtinComponents?: readonly string[] | undefined; readonly [option: string]: unknown } = {}): ValidationResult {
+export function validateDocument(input: unknown, extensions: ComponentExtensions = {}, options: Omit<BuilderOptions, 'builtinComponents'> & { readonly builtinComponents?: readonly string[] | undefined } = {}): ValidationResult {
   const { props: componentProps, containers: containerNames, motion: motionNames } = componentContract(extensions, options.builtinComponents);
   let serialized: string;
   try { serialized = JSON.stringify(input); } catch { return { success: false, errors: ['Document must be JSON'] }; }

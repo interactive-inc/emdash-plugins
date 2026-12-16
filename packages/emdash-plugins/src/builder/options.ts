@@ -16,6 +16,17 @@ const documentCollection = z.strictObject({
   documentPreviewPath: entryPreviewPath.optional(),
 });
 type DocumentCollection = z.output<typeof documentCollection>;
+/** The built-in components, in catalog order. catalog.ts keys its schemas by exactly these names. */
+export const builtinComponentNames = ['Section', 'Container', 'Stack', 'Grid', 'Heading', 'Text', 'Link', 'Image', 'Card', 'Badge', 'Divider', 'PortableText'] as const;
+export type BuiltinComponentName = (typeof builtinComponentNames)[number];
+const isBuiltin = (value: string): value is BuiltinComponentName => (builtinComponentNames as readonly string[]).includes(value);
+// Input stays string[]: a host's .mjs config infers its arrays as string[]. Output is deduplicated in catalog order, so resolving again changes nothing.
+const builtinComponentsSchema = z.array(z.string().refine(isBuiltin, { error: issue => `${String(issue.input)} is not a built-in component; use ${builtinComponentNames.join(', ')}` }))
+  .transform(names => builtinComponentNames.filter(name => names.includes(name)));
+/** Parses an allowlist of built-in components. Omitted means every built-in, including ones a later version adds. */
+export function parseBuiltinComponents(names?: readonly string[]): BuiltinComponentName[] | undefined {
+  return names === undefined ? undefined : builtinComponentsSchema.parse(names);
+}
 const previewWidth = z.number().int().min(240).max(3840);
 /** CSS pixel widths the admin preview frame lays the page out at. `.default({})` would skip the inner defaults. */
 export const previewWidthsSchema = z.strictObject({ desktop: previewWidth.default(1280), mobile: previewWidth.default(390) }).prefault({});
@@ -32,6 +43,10 @@ const optionsSchema = z.strictObject({
   // false keeps every page script-free and keeps componentsModule out of the browser bundle.
   motion: z.boolean().default(true),
   previewWidths: previewWidthsSchema,
+  // Omitted: every built-in, so built-ins a later version adds appear only where nothing was narrowed.
+  builtinComponents: builtinComponentsSchema.optional(),
+  // Appended to the MCP guide.
+  guide: z.string().min(1).max(4000).optional(),
 });
 export type BuilderOptions = z.input<typeof optionsSchema>;
 export type ResolvedOptions = z.output<typeof optionsSchema>;

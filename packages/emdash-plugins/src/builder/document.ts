@@ -48,7 +48,7 @@ function isBinding(value: unknown): boolean {
  * Validates both the catalog contract and bounded tree structure before storage or rendering.
  * options takes the host's builder configuration, of which only builtinComponents applies.
  */
-export function validateDocument(input: unknown, extensions: ComponentExtensions = {}, options: { builtinComponents?: readonly string[] } = {}): ValidationResult {
+export function validateDocument(input: unknown, extensions: ComponentExtensions = {}, options: { readonly builtinComponents?: readonly string[] | undefined; readonly [option: string]: unknown } = {}): ValidationResult {
   const { props: componentProps, containers: containerNames, motion: motionNames } = componentContract(extensions, options.builtinComponents);
   let serialized: string;
   try { serialized = JSON.stringify(input); } catch { return { success: false, errors: ['Document must be JSON'] }; }

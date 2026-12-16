@@ -25,6 +25,7 @@ const { resolvePage } = await import('../../src/builder/resolve-page.ts');
 const { SiteRenderer } = await import('../../src/builder/renderer.tsx');
 const { componentContract, defineComponent } = await import('../../src/builder/extensions.ts');
 const { resolveOptions } = await import('../../src/builder/options.ts');
+type BuilderOptions = import('../../src/builder/options.ts').BuilderOptions;
 
 /** Captured from 0.4.0 before these options existed. */
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/default-catalog-0.4.0.json', import.meta.url), 'utf8')) as {
@@ -106,6 +107,32 @@ test('direct validation, resolution and rendering refuse an excluded built-in', 
   assert.throws(() => resolvePage(validated.document, state, {}, narrowed), /title: unregistered component/);
   assert.throws(() => renderToStaticMarkup(<SiteRenderer document={validated.document} state={state} {...narrowed} />), /title: unregistered component/);
   assert.match(renderToStaticMarkup(<SiteRenderer document={validated.document} state={state} />), />Title<\/h2>/);
+});
+
+test('resolution refuses an excluded built-in even where nothing of it would be drawn yet', () => {
+  const page = { version: 1, data: { posts: { collection: 'posts', limit: 2 } }, spec: { root: 'body', elements: {
+    body: { type: 'Stack', props: {}, children: ['list', 'later'] },
+    list: { type: 'Grid', props: {}, repeat: { statePath: '/data/posts', key: 'id' }, children: ['title'] },
+    title: { type: 'Heading', props: { text: { $item: 'title' } } },
+    later: { type: 'Stack', props: {}, visible: false, children: ['note'] },
+    note: { type: 'Text', props: { text: 'Soon' } },
+  } } };
+  const validated = validateDocument(page);
+  assert.equal(validated.success, true);
+  if (!validated.success) return;
+  const empty = { ...state, data: { posts: [] } };
+  assert.throws(() => resolvePage(validated.document, empty, {}, { builtinComponents: ['Stack', 'Grid'] }), /title: unregistered component; note: unregistered component/);
+  assert.throws(() => renderToStaticMarkup(<SiteRenderer document={validated.document} state={empty} builtinComponents={['Stack', 'Grid']} />), /title: unregistered component/);
+  assert.doesNotThrow(() => resolvePage(validated.document, empty, {}, { builtinComponents: ['Stack', 'Grid', 'Heading', 'Text'] }));
+});
+
+test('the shared builder configuration passes to validateDocument and SiteRenderer as it is', () => {
+  // Typechecked: a configuration that sets other options but omits the list is accepted whole.
+  const builder = { componentsModule: './src/site-components.tsx', guide: 'Build pages from PageHeader and Panel.' } satisfies BuilderOptions;
+  assert.equal(validateDocument(heading, {}, builder).success, true);
+  const validated = validateDocument(heading, {}, { ...builder, builtinComponents: undefined });
+  assert.equal(validated.success, true);
+  if (validated.success) assert.match(renderToStaticMarkup(<SiteRenderer document={validated.document} state={state} builtinComponents={(builder as BuilderOptions).builtinComponents} />), />Title<\/h2>/);
 });
 
 test('a stored page that uses an excluded built-in is a 503, like any invalid stored page', async context => {

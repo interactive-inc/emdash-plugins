@@ -1,7 +1,7 @@
 import { defineCatalog } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
 import { z } from 'zod';
-import { resolveOptions, type BuilderOptions, type ResolvedOptions } from './options.ts';
+import { resolveOptions, type BuilderOptions, type BuiltinComponentName, type ResolvedOptions } from './options.ts';
 import { defaultListItems } from './list-limits.ts';
 import { maxMotionElements, motionTokens } from './motion-tokens.ts';
 
@@ -45,7 +45,7 @@ export const componentProps = {
   Badge: z.object({ text: z.string().max(200), motion }),
   Divider: z.object({ motion }),
   PortableText: z.object({ value: z.array(z.looseObject({ _type: z.string(), _key: z.string().optional() })).max(500), motion }),
-} as const;
+} as const satisfies Record<BuiltinComponentName, z.ZodObject>;
 
 const descriptions: Record<keyof typeof componentProps, string> = {
   Section: 'Full-width page section with a background tone. Use id for anchor links. Sections do not move; animate their content.',

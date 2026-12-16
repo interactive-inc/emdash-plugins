@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { z } from 'zod';
-import { componentProps, containerNames, motionSchema } from './catalog.ts';
+import { componentProps, containerNames, motionSchema, staggerComponentNames } from './catalog.ts';
+import { parseBuiltinComponents } from './options.ts';
 import type { RootComponent } from './motion-tokens.ts';
 
 export type ComponentDefinition = {
@@ -23,10 +24,15 @@ export function defineComponent<T extends z.ZodObject>(definition: {
 
 const reservedProps = ['style', 'dangerouslySetInnerHTML', 'innerHTML', 'children', 'motion', '__proto__', 'constructor', 'prototype'];
 
-/** Host code alone can register components; documents cannot add executable code. */
-export function componentContract(extensions: ComponentExtensions = {}) {
-  const props: Record<string, z.ZodObject> = { ...componentProps };
-  const containers = new Set(containerNames);
+/**
+ * Host code alone can register components; documents cannot add executable code. builtinComponents
+ * narrows the built-ins (omitted: all of them); every built-in name stays reserved, since rendering
+ * special-cases some of them by name.
+ */
+export function componentContract(extensions: ComponentExtensions = {}, builtinComponents?: readonly string[]) {
+  const included = new Set<string>(parseBuiltinComponents(builtinComponents) ?? Object.keys(componentProps));
+  const props: Record<string, z.ZodObject> = Object.fromEntries(Object.entries(componentProps).filter(([name]) => included.has(name)));
+  const containers = new Set([...containerNames].filter(name => included.has(name)));
   if (Object.keys(extensions).length > 100) throw new Error('At most 100 custom components are allowed');
   for (const [name, definition] of Object.entries(extensions)) {
     if (!/^[A-Z][a-zA-Z0-9]{0,59}$/.test(name) || Object.hasOwn(componentProps, name) || ['Object', 'Function'].includes(name)) throw new Error(`Invalid or reserved component name: ${name}`);
@@ -40,7 +46,8 @@ export function componentContract(extensions: ComponentExtensions = {}) {
   }
   // A component moves exactly when its schema lists motion, as validation checks.
   const motion = new Set(Object.keys(props).filter(name => Object.hasOwn(props[name]!.shape, 'motion')));
-  return { props, containers, motion };
+  const stagger = new Set([...staggerComponentNames].filter(name => included.has(name)));
+  return { props, containers, motion, stagger };
 }
 
 export { safeUrl } from './safe-url.ts';

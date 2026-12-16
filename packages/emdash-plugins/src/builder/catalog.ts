@@ -91,12 +91,18 @@ export const containerNames = containers;
 export const componentSchemas = Object.fromEntries(Object.entries(componentProps).map(([name, props]) => [name, z.toJSONSchema(props)]));
 
 const list = (value: object) => Object.keys(value).map(name => `"${name}"`).join('|');
-const motionGuide = `Motion (optional): add props.motion = {effect, delay?, duration?} to ${[...motionComponentNames].join(', ')}, or to a custom component whose schema lists motion.
-effect: ${list(motionTokens.effect)}; delay: ${list(motionTokens.delay)}; duration: ${list(motionTokens.duration)}.
-Each element plays once when it first enters the viewport; elements on the first screen play as soon as the page is ready. Order siblings with delay.
-For lists put stagger: ${list(motionTokens.stagger)} on a Stack or Grid. The container stays still and its direct children, including every repeated item, reveal in turn, so those children must not have their own motion.
-Never put motion on a Section, on an element that contains a Section, or inside an element that already moves. motion is a literal object, never a $state/$item binding; there are no custom timings, easing, CSS or scripts. At most ${maxMotionElements} elements may move per page: each staggered child and each repeated copy counts, and a list repeats up to its limit (${defaultListItems} when unset).
-Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.`;
+const motionGuide = (included: ReadonlySet<string>) => {
+  const moving = [...motionComponentNames].filter(name => included.has(name));
+  const stagger = [...staggerComponentNames].filter(name => included.has(name));
+  return [
+    `Motion (optional): add props.motion = {effect, delay?, duration?} to ${moving.length ? `${moving.join(', ')}, or to ` : ''}a custom component whose schema lists motion.`,
+    `effect: ${list(motionTokens.effect)}; delay: ${list(motionTokens.delay)}; duration: ${list(motionTokens.duration)}.`,
+    'Each element plays once when it first enters the viewport; elements on the first screen play as soon as the page is ready. Order siblings with delay.',
+    ...stagger.length ? [`For lists put stagger: ${list(motionTokens.stagger)} on a ${stagger.join(' or ')}. The container stays still and its direct children, including every repeated item, reveal in turn, so those children must not have their own motion.`] : [],
+    `Never put motion ${included.has('Section') ? 'on a Section, on an element that contains a Section, or ' : ''}inside an element that already moves. motion is a literal object, never a $state/$item binding; there are no custom timings, easing, CSS or scripts. At most ${maxMotionElements} elements may move per page: each staggered child and each repeated copy counts, and a list repeats up to its limit (${defaultListItems} when unset).`,
+    'Visitors who prefer reduced motion, views without JavaScript and the admin preview show the final static page, so every page must read well without motion.',
+  ].join('\n');
+};
 
 const documentOnly = (options: ResolvedOptions) => {
   const names = options.collections.filter(item => item.documentPreviewPath).map(item => item.name);
@@ -105,9 +111,10 @@ const documentOnly = (options: ResolvedOptions) => {
 const others = (options: ResolvedOptions) => options.collections.length < 2 ? '' : `
 These collections also hold a document, in the named field next to their own fields: ${options.collections.slice(1).map(item => `${item.name} (data.${item.field})`).join(', ')}. There the document is optional: an entry may exist without one. Read their other fields with schema_get_collection and save with content_create/content_update on that collection. Their pages are drawn by the site at the collection's URL; pass collection to the builder preview tool to preview them.${documentOnly(options)}`;
 
-/** The MCP guide reflects the host's configured collections and routes. */
+/** The MCP guide reflects the host's configured collections, routes and built-in components, then the site's own guide. */
 export function createPageGuide(input: BuilderOptions = {}): string {
   const options = resolveOptions(input);
+  const included = new Set<string>(options.builtinComponents ?? componentNames);
   return `Build pages as a versioned document: {version:1,spec:{root,elements},theme?,data?}.
 Elements are {type,props,children?}. Only the supplied catalog components are allowed.
 Bind props with {"$state":"/page/title"}, {"$state":"/data/article/title"}, or {"$item":"title"} inside a repeat.
@@ -119,7 +126,7 @@ Theme: {accent:"#hex",background:"#hex",foreground:"#hex",font:"sans"|"serif",ra
 Use ${options.homeSlug} as the home-page slug. Other page slugs form their URL. Save using core content_create/content_update on collection ${options.collection}, with data:{title,description?,${options.collections[0]!.field}}. Keep _rev for updates and publication.
 Public pages use the prefix ${options.basePath || '/'}; signed previews use ${options.previewPath}.${others(options)}
 Use the builder validate tool before saving and preview before publishing. Never store executable code, arbitrary CSS, or fetch URLs.
-${options.motion ? motionGuide : 'Motion is disabled on this site; omit props.motion.'}`;
+${options.motion ? motionGuide(included) : 'Motion is disabled on this site; omit props.motion.'}${options.guide ? `\nRules of this site:\n${options.guide}` : ''}`;
 }
 
 export const pageGuide = createPageGuide();

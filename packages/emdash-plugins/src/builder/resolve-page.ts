@@ -10,7 +10,7 @@ import type { ResolvedMotion } from './motion-tokens.ts';
 export type ResolvedElement = { type: string; props: Record<string, unknown>; children?: string[] };
 /** Exactly what a page renders: literal props only, no state, bindings, repeats or hidden elements. */
 export type ResolvedView = { spec: { root: string; elements: Record<string, ResolvedElement> }; theme: Record<string, string>; motion: boolean };
-type Options = { motion?: boolean };
+type Options = { motion?: boolean; builtinComponents?: readonly string[] };
 
 // json-render resolves any `$`-keyed object again while rendering; resolved data must stay literal.
 // toJSON first, as JSON does, so EmDash's Dates arrive as ISO strings instead of empty objects.
@@ -45,8 +45,10 @@ function themeStyle(document: PageDocument): Record<string, string> {
  * data cannot inject props. URLs and rich text leave here display-ready. The result is
  * both what the server renders and the only page data sent to the browser.
  */
-export function resolvePage(document: PageDocument, state: PageState, extensions: ComponentExtensions = {}, { motion = true }: Options = {}): ResolvedView {
-  const { props: schemas } = componentContract(extensions);
+export function resolvePage(document: PageDocument, state: PageState, extensions: ComponentExtensions = {}, { motion = true, builtinComponents }: Options = {}): ResolvedView {
+  const { props: schemas } = componentContract(extensions, builtinComponents);
+  const unregistered = Object.entries(document.spec.elements).filter(([, element]) => !Object.hasOwn(schemas, element.type));
+  if (unregistered.length) throw new Error(unregistered.map(([key]) => `${key}: unregistered component`).join('; '));
   const elements: Record<string, ResolvedElement> = {};
   const errors: string[] = [];
   const visit = (key: string, item: unknown, suffix: string, staggered?: ResolvedMotion): string | null => {

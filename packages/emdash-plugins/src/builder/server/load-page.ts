@@ -53,7 +53,7 @@ export async function readPage(identifier: string, input: BuilderOptions = {}, c
   if (!entry) return null;
   const stored = entry.data[options.collections[0]!.field];
   if (stored == null) return emptyDocument;
-  const validated = validateDocument(stored, components);
+  const validated = validateDocument(stored, components, options);
   if (!validated.success) throw new Error('Stored page JSON is invalid');
   const document = validated.document;
   const title = typeof entry.data.title === 'string' ? entry.data.title : '';
@@ -70,6 +70,6 @@ export async function readPage(identifier: string, input: BuilderOptions = {}, c
     return [name, result.entries.map(item => ({ ...item.data, id: item.id }))];
   })));
   const state: PageState = { page: { title, description, slug }, data };
-  const view = resolvePage(document, state, components, { motion: options.motion });
+  const view = resolvePage(document, state, components, { motion: options.motion, builtinComponents: options.builtinComponents });
   return { id: entry.id, title, description, slug, document, state, view, isPreview };
 }
